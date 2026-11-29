@@ -10,6 +10,9 @@ from django.db.models import (
     IntegerField,
     CharField,
     Sum,
+    Exists,
+    OuterRef,
+    Subquery,
 )
 
 from django.core.paginator import Paginator
@@ -86,12 +89,12 @@ def grafico_vencimientos(request):
             "empresa_oferente",
             "empresa_proveedor",
         )
-        .order_by("fecha_fin_contrato", "id")
+        .order_by("-fecha_fin_contrato", "-id")
     )
 
     # --------------------------------------------------------
-    # 2. UNA SOLA FILA ADJUDICADA POR PROCESO + RENGLÓN
-    #    + FECHA DE APERTURA
+    # 2. PROCESO + RENGLÓN
+    #    + FECHA DE APERTURA + oc
     # --------------------------------------------------------
 
     registros_unicos = {}
@@ -135,31 +138,40 @@ def grafico_vencimientos(request):
 
     for registro in todos_los_registros:
 
+
         clave = (
             registro.numero_proceso,
             registro.numero_renglon,
             registro.fecha_apertura,
         )
 
-        if clave not in registros_unicos:
+        if clave not in {
+            (k[0], k[1], k[2])
+            for k in registros_unicos.keys()
+        }:
             continue
 
         registros_por_clave.setdefault(
             clave, []
         ).append(registro)
 
+
+        
     # --------------------------------------------------------
     # 4. AGRUPAR POR MES DE VENCIMIENTO
     # --------------------------------------------------------
 
     vencimientos = defaultdict(list)
-
+    proveedores_por_periodo = defaultdict(set)
     empresa_seleccionada = request.GET.get("empresa", "")
 
     for clave, registro_adjudicado in registros_unicos.items():
 
+
+        clave_participantes = clave[:3]
+
         participantes = registros_por_clave.get(
-            clave, []
+            clave_participantes, []
         )
 
         # ----------------------------------------------------
@@ -201,6 +213,12 @@ def grafico_vencimientos(request):
 
         periodo = fecha.strftime("%Y-%m")
 
+
+        # Contar todas las empresas participantes sin repetir
+        for empresa in empresas.values():
+            proveedores_por_periodo[periodo].add(empresa.id)
+
+
         # Empresa adjudicada
         empresa_adjudicada = (
             registro_adjudicado.empresa_proveedor
@@ -235,6 +253,7 @@ def grafico_vencimientos(request):
                 "proveedor": empresa.nombre,
 
                 "adjudicado": adjudicado,
+                "oc": registro_adjudicado.numero_oc or "",
 
             })
 
@@ -272,10 +291,12 @@ def grafico_vencimientos(request):
                 vencimientos[periodo]
                 for periodo in periodos
             ], ensure_ascii=False),
-
+            "cantidades_proveedores": json.dumps([
+                len(proveedores_por_periodo[periodo])
+                for periodo in periodos
+            ]),
         }
     )
-
 
 
 def consultar(request):
@@ -324,6 +345,458 @@ def consultar(request):
     # ========================================================
 
     registros = RegistroLicitacion.objects.all()
+
+    # ========================================================
+    # FILTRO POR FECHA DE FIN DEL CONTRATO
+    #
+    # 1. Buscar movimientos con OC dentro del período.
+    # 2. Buscar movimientos SIN OC de los mismos
+    #    procesos + renglones.
+    # 3. Unir ambos conjuntos.
+    # ========================================================
+
+    fecha_fin_desde = parse_date(
+        request.GET.get("fecha_fin_desde", "")
+    )
+
+    fecha_fin_hasta = parse_date(
+        request.GET.get("fecha_fin_hasta", "")
+    )
+
+    if fecha_fin_desde or fecha_fin_hasta:
+
+        # ----------------------------------------------------
+        # 1. MOVIMIENTOS CON OC DENTRO DEL PERÍODO
+        # ----------------------------------------------------
+
+        ocs_en_periodo = (
+            RegistroLicitacion.objects
+            .exclude(
+                Q(numero_oc__isnull=True) |
+                Q(numero_oc="")
+            )
+            .exclude(
+                Q(numero_proceso__isnull=True) |
+                Q(numero_proceso="")
+            )
+            .exclude(
+                Q(numero_renglon__isnull=True) |
+                Q(numero_renglon="")
+            )
+            .filter(
+                fecha_fin_contrato__isnull=False
+            )
+        )
+
+        if fecha_fin_desde:
+            ocs_en_periodo = ocs_en_periodo.filter(
+                fecha_fin_contrato__gte=fecha_fin_desde
+            )
+
+        if fecha_fin_hasta:
+            ocs_en_periodo = ocs_en_periodo.filter(
+                fecha_fin_contrato__lte=fecha_fin_hasta
+            )
+
+        # ----------------------------------------------------
+        # 2. MOVIMIENTOS SIN OC DE LOS MISMOS PROCESOS
+        #    Y RENGLONES
+        # ----------------------------------------------------
+
+        ocs_coincidentes = (
+            ocs_en_periodo
+            .filter(
+                numero_proceso=OuterRef("numero_proceso"),
+                numero_renglon=OuterRef("numero_renglon"),
+            )
+        )
+
+        movimientos_sin_oc = (
+            RegistroLicitacion.objects
+            .filter(
+                Q(numero_oc__isnull=True) |
+                Q(numero_oc="")
+            )
+            .exclude(
+                Q(numero_proceso__isnull=True) |
+                Q(numero_proceso="")
+            )
+            .exclude(
+                Q(numero_renglon__isnull=True) |
+                Q(numero_renglon="")
+            )
+            .annotate(
+                tiene_oc_en_periodo=Exists(ocs_coincidentes)
+            )
+            .filter(
+                tiene_oc_en_periodo=True
+            )
+        )
+
+        # ----------------------------------------------------
+        # 3. UNIR LOS DOS CONJUNTOS
+        # ----------------------------------------------------
+
+        registros = registros.filter(
+            Q(
+                id__in=Subquery(
+                    ocs_en_periodo.values("id")
+                )
+            )
+            |
+            Q(
+                id__in=Subquery(
+                    movimientos_sin_oc.values("id")
+                )
+            )
+        )
+
+        # ----------------------------------------------------
+        # MODO EXCLUSIVO DE BÚSQUEDA POR FECHA DE FIN
+        # No ejecutar filtros normales, competidores ni totales.
+        # ----------------------------------------------------
+
+        registros = (
+            registros
+            .select_related(
+                "lote",
+                "empresa_oferente",
+                "empresa_proveedor",
+            )
+            .order_by(
+                "numero_proceso",
+                "numero_renglon",
+                "id",
+            )
+        )
+
+
+        # ----------------------------------------------------
+        # TOTALES DE LA BÚSQUEDA POR FECHA
+        # Misma lógica de Totales por Empresa
+        # ----------------------------------------------------
+
+        registros_totales_fecha = list(
+            registros.select_related(
+                "lote",
+                "empresa_oferente",
+                "empresa_proveedor",
+            )
+        )
+
+        hoy = datetime.now().date()
+
+        def fecha_del_nombre_lote_fecha(nombre):
+            match = re.search(
+                r"(\d{4}-\d{2}-\d{2})",
+                nombre or ""
+            )
+
+            if not match:
+                return None
+
+            try:
+                return datetime.strptime(
+                    match.group(1),
+                    "%Y-%m-%d"
+                ).date()
+            except ValueError:
+                return None
+
+        def peso_registro_fecha(registro):
+
+            lote = registro.lote
+
+            fecha_archivo = fecha_del_nombre_lote_fecha(
+                lote.nombre_archivo if lote else ""
+            )
+
+            fecha_valida = (
+                fecha_archivo
+                if fecha_archivo and fecha_archivo <= hoy
+                else None
+            )
+
+            fecha_carga = (
+                lote.fecha_carga
+                if lote and lote.fecha_carga
+                else datetime.min
+            )
+
+            return (
+                fecha_valida is not None,
+                fecha_valida or datetime.min.date(),
+                fecha_carga,
+                registro.id,
+            )
+
+        # ----------------------------------------------------
+        # 1. TOTAL LICITADO
+        # Una oferta por empresa + proceso + renglón
+        # ----------------------------------------------------
+
+        ofertas_seleccionadas = {}
+
+        for registro in registros_totales_fecha:
+
+            if not registro.numero_proceso or not registro.numero_renglon:
+                continue
+
+            empresa = registro.empresa_oferente
+
+            if not empresa:
+                continue
+
+            clave = (
+                empresa.cuit,
+                registro.numero_proceso,
+                registro.numero_renglon,
+            )
+
+            anterior = ofertas_seleccionadas.get(clave)
+
+            if (
+                anterior is None
+                or peso_registro_fecha(registro)
+                > peso_registro_fecha(anterior)
+            ):
+                ofertas_seleccionadas[clave] = registro
+
+        total_ofertas_resultados = sum(
+            (
+                registro.precio_total_oferta or Decimal("0")
+                for registro in ofertas_seleccionadas.values()
+            ),
+            Decimal("0")
+        )
+
+        # ----------------------------------------------------
+        # 2. TOTAL O/C
+        # Una misma OC no se suma dos veces
+        # ----------------------------------------------------
+
+        ocs_seleccionadas = {}
+
+        for registro in registros_totales_fecha:
+
+            if (
+                not registro.numero_oc
+                or not registro.numero_proceso
+                or not registro.numero_renglon
+            ):
+                continue
+
+            empresa = (
+                registro.empresa_proveedor
+                or registro.empresa_oferente
+            )
+
+            if not empresa:
+                continue
+
+            clave_oc = (
+                empresa.cuit,
+                registro.numero_proceso,
+                registro.numero_renglon,
+                registro.numero_oc,
+            )
+
+            anterior = ocs_seleccionadas.get(clave_oc)
+
+            if (
+                anterior is None
+                or peso_registro_fecha(registro)
+                > peso_registro_fecha(anterior)
+            ):
+                ocs_seleccionadas[clave_oc] = registro
+
+        total_oc_resultados = sum(
+            (
+                registro.precio_total_compra or Decimal("0")
+                for registro in ocs_seleccionadas.values()
+            ),
+            Decimal("0")
+        )
+
+
+
+        # ----------------------------------------------------
+        # 3. AGRUPAR RESULTADOS POR EMPRESA + PROCESO + RENGLÓN
+        #    Sumar las O/C distintas de cada combinación.
+        # ----------------------------------------------------
+
+        grupos_resultados = {}
+
+        for registro in registros_totales_fecha:
+
+            if not registro.numero_proceso or not registro.numero_renglon:
+                continue
+
+            empresa = (
+                registro.empresa_proveedor
+                or registro.empresa_oferente
+            )
+
+            if not empresa:
+                clave = (
+                    "SIN_EMPRESA",
+                    registro.id,
+                )
+            else:
+                clave = (
+                    empresa.cuit,
+                    registro.numero_proceso,
+                    registro.numero_renglon,
+                )
+
+            if clave not in grupos_resultados:
+                grupos_resultados[clave] = {
+                    "empresa": empresa,
+                    "registro": registro,
+                    "peso": peso_registro_fecha(registro),
+                    "ocs": {},
+                }
+
+            grupo = grupos_resultados[clave]
+
+            # Preferir como fila representativa una que tenga O/C.
+            # Si ambas tienen O/C o ambas no tienen, elegir la más reciente.
+            peso_actual = (
+                bool(registro.numero_oc),
+                peso_registro_fecha(registro),
+            )
+
+            peso_anterior = (
+                bool(grupo["registro"].numero_oc),
+                grupo["peso"],
+            )
+
+            if peso_actual > peso_anterior:
+                grupo["registro"] = registro
+                grupo["peso"] = peso_registro_fecha(registro)
+
+            # Guardar cada O/C una sola vez dentro del grupo.
+            if registro.numero_oc:
+                clave_oc = registro.numero_oc
+
+                anterior = grupo["ocs"].get(clave_oc)
+
+                if (
+                    anterior is None
+                    or peso_registro_fecha(registro)
+                    > peso_registro_fecha(anterior)
+                ):
+                    grupo["ocs"][clave_oc] = registro
+
+        registros_agrupados = []
+
+        for grupo in grupos_resultados.values():
+
+            registro = grupo["registro"]
+            ocs = grupo["ocs"]
+
+            # Sumar los importes de las O/C distintas.
+            total_compra_grupo = sum(
+                (
+                    oc.precio_total_compra or Decimal("0")
+                    for oc in ocs.values()
+                ),
+                Decimal("0"),
+            )
+
+            # Datos adicionales para mostrar en la tabla.
+            registro.precio_total_compra_agrupado = total_compra_grupo
+            registro.empresa_agrupada = grupo["empresa"]
+            registro.ordenes_compra_agrupadas = " / ".join(
+                sorted(ocs.keys())
+            )
+
+            registro.cantidad_ocs_agrupadas = len(ocs)
+
+            registros_agrupados.append(registro)
+
+        # Contar empresas únicas (proveedor o, si falta, oferente).
+        cantidad_proveedores = len({
+            grupo["empresa"].id
+            for grupo in grupos_resultados.values()
+            if grupo["empresa"]
+        })
+
+        # ----------------------------------------------------
+        # 4. PAGINACIÓN SOBRE LOS REGISTROS AGRUPADOS
+        # ----------------------------------------------------
+
+        paginador = Paginator(registros_agrupados, 200)
+
+        pagina_actual = paginador.get_page(
+            request.GET.get("page")
+        )
+
+        registros_pagina = pagina_actual.object_list
+        total_registros = paginador.count
+
+
+
+
+        # En esta búsqueda no se calculan competidores.
+        for registro in registros_pagina:
+            registro.competidores = ""
+
+        parametros = request.GET.copy()
+        parametros.pop("page", None)
+        parametros.pop("cargar_bloque", None)
+        query_string = parametros.urlencode()
+
+        contexto = {
+            "lotes": lotes,
+            "empresas": empresas,
+            "archivos_iniciales": archivos_iniciales,
+            "archivos_iniciales_seleccionados": [],
+            "todas_archivos": True,
+            "estados": estados,
+            "registros": registros_pagina,
+            "pagina_actual": pagina_actual,
+            "total_registros": total_registros,
+            "query_string": query_string,
+            "lotes_seleccionados": [],
+            "empresa_seleccionada": None,
+            "estado_seleccionado": "",
+            "oc_seleccionado": "",
+            "proceso_seleccionado": "",
+            "mostrar_adjudicados": False,
+            "ids_adjudicados_otra_empresa": [],
+            "totales_empresas": [],
+            "total_procesos_distintos": 0,
+            "total_procesos_renglones": 0,
+            "total_ofertas": Decimal("0"),
+            "total_oc": Decimal("0"),
+            "anios_totales": [],
+
+
+            "total_ofertas_resultados": total_ofertas_resultados,
+            "total_oc_resultados": total_oc_resultados,
+            "cantidad_proveedores": cantidad_proveedores,
+
+            "fecha_fin_desde": request.GET.get("fecha_fin_desde", ""),
+            "fecha_fin_hasta": request.GET.get("fecha_fin_hasta", ""),
+            "modo_busqueda_fecha": True,
+        }
+
+        if (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+            and request.GET.get("cargar_bloque") == "1"
+        ):
+            return render(
+                request,
+                "InfEje/partials/filas_resultados.html",
+                contexto,
+            )
+
+        return render(
+            request,
+            "InfEje/consultar.html",
+            contexto,
+        )
 
     archivos_iniciales_seleccionados = request.GET.getlist(
         "archivo_inicial"
@@ -424,6 +897,9 @@ def consultar(request):
         registros = registros.filter(
             estado=estado
         )
+
+
+
 
     # Guardar la consulta para Totales antes de aplicar
     # el filtro exclusivo de Orden de Compra.
@@ -1191,6 +1667,9 @@ def consultar(request):
         "anios_totales": anios_totales,
         "total_ofertas_resultados": total_ofertas_resultados,
         "total_oc_resultados": total_oc_resultados,
+        "fecha_fin_desde": request.GET.get("fecha_fin_desde", ""),
+        "fecha_fin_hasta": request.GET.get("fecha_fin_hasta", ""),
+
     }
 
 
@@ -1214,7 +1693,6 @@ def consultar(request):
         "InfEje/consultar.html",
         contexto
     )
-
 
 
 
@@ -2690,6 +3168,25 @@ def exportar_word_mails(request):
             )
         )
 
+        # Fechas de vencimiento de todas las O/C,
+        # aunque la empresa adjudicataria no tenga mail.
+
+        fechas_fin_por_clave = {}
+
+        for registro in registros:
+            if registro.numero_oc and registro.fecha_fin_contrato:
+                clave = (
+                    registro.numero_proceso,
+                    registro.numero_renglon,
+                    registro.fecha_apertura,
+                )
+
+                fecha_actual = fechas_fin_por_clave.get(clave)
+
+                if fecha_actual is None or registro.fecha_fin_contrato > fecha_actual:
+                    fechas_fin_por_clave[clave] = registro.fecha_fin_contrato
+
+
         # ====================================================
         # GUARDAR EL ADJUDICATARIO DE CADA PROCESO
         # ANTES DE FILTRAR LAS EMPRESAS SELECCIONADAS
@@ -3198,6 +3695,7 @@ def exportar_word_mails(request):
         incluir_cotizacion=incluir_cotizacion,
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
+        fechas_fin_por_clave=fechas_fin_por_clave,
     )
 
 

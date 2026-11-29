@@ -3,12 +3,15 @@
 
     <tr class="fila-resultado">
 
+
         <!-- EMPRESA -->
         <td
             class="empresa"
-            title="{% if registro.empresa_oferente %}{{ registro.empresa_oferente.nombre }}{% elif registro.empresa_proveedor %}{{ registro.empresa_proveedor.nombre }}{% else %}-{% endif %}"
+            title="{% if modo_busqueda_fecha and registro.empresa_agrupada %}{{ registro.empresa_agrupada.nombre }}{% elif registro.empresa_oferente %}{{ registro.empresa_oferente.nombre }}{% elif registro.empresa_proveedor %}{{ registro.empresa_proveedor.nombre }}{% else %}-{% endif %}"
         >
-            {% if registro.empresa_oferente %}
+            {% if modo_busqueda_fecha %}
+                {{ registro.empresa_agrupada.nombre|default:"-" }}
+            {% elif registro.empresa_oferente %}
                 {{ registro.empresa_oferente.nombre }}
             {% elif registro.empresa_proveedor %}
                 {{ registro.empresa_proveedor.nombre }}
@@ -25,6 +28,7 @@
                 ></button>
             {% endif %}
         </td>
+
 
         <!-- TELÉFONO -->
         <td class="columna-telefono" style="display:none;">
@@ -48,10 +52,13 @@
             {% endif %}
         </td>
 
+
         <!-- ORDEN DE COMPRA -->
         <td class="orden-compra">
             {% if registro.id in ids_adjudicados_otra_empresa %}
                 Ya asignado
+            {% elif modo_busqueda_fecha %}
+                {{ registro.ordenes_compra_agrupadas|default:"-" }}
             {% elif registro.numero_oc %}
                 {{ registro.numero_oc }}
             {% else %}
@@ -142,9 +149,17 @@
             {% endif %}
         </td>
 
+
+
         <!-- COMPRA -->
         <td class="importe">
-            {% if registro.numero_oc and registro.precio_total_compra is not None %}
+            {% if modo_busqueda_fecha %}
+                {% if registro.cantidad_ocs_agrupadas %}
+                    {{ registro.precio_total_compra_agrupado|floatformat:"2g" }}
+                {% else %}
+                    -
+                {% endif %}
+            {% elif registro.numero_oc and registro.precio_total_compra is not None %}
                 {{ registro.precio_total_compra|floatformat:"2g" }}
             {% else %}
                 -

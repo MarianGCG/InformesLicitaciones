@@ -894,15 +894,20 @@
             width: 100%;
         }
 
+        /* =========================================================
+        zona-botones
+        ========================================================= */
 
         .zona-botones {
             grid-column: 5;
             grid-row: 1;
-            width: 100%;
-            padding-top: 14px;
+            width: 100px;
+            padding-top: 65px;
             position: relative;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
         }
-
         .zona-botones .botones-filtros {
             display: flex;
             gap: 8px;
@@ -911,10 +916,11 @@
 
         .zona-botones .botones-filtros-superior {
             position: absolute;
-            left: 0;
+            left: 0px;
             top: 14px;
             width: 100px;
             margin: 0;
+           
         }
 
         .zona-botones .botones-filtros-superior .boton {
@@ -927,16 +933,16 @@
         }
 
         .zona-botones .botones-filtros-inferior {
-            margin-left: 108px;
-            width: 210px;
+            margin-left: 0px;
+            width: 100px;
             display: flex;
             flex-direction: column;
             gap: 4px;
         }
 
         .zona-botones .botones-filtros-inferior .boton-pdf {
-            width: 100% !important;
-            min-width: 0 !important;
+            width: 220px !important;
+            min-width: 220px !important;
             max-width: none !important;
             height: 38px;
             padding: 0 8px;
@@ -945,6 +951,25 @@
         }
 
 
+        /* =========================================================
+        zona-botones Fecha fin 
+        ========================================================= */
+        .zona-botonesF {
+            grid-column: 5;
+            grid-row: 1;
+            width: 240px;
+            padding-top: 14px;
+            position: relative;
+
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-left: 600px;
+            margin-top: 35px;
+        }
+
+
+        
         .empresa-autocomplete {
             width: 100% !important;
             min-width: 0 !important;
@@ -969,7 +994,7 @@
                 auto;
             gap: 12px;
             align-items: end;
-            margin-top: 40px;
+            margin-top: 45px;
             margin-left: 50px;
 
         }
@@ -1009,9 +1034,9 @@
         .botones-filtros .boton,
         .botones-filtros .boton-pdf {
             box-sizing: border-box;
-            width: 220px;
-            min-width: 0;
-            max-width: 100%;
+            width: 200px;
+            min-width: 200px;
+            max-width: 200px;
             min-height: 40px;
             padding: 8px 10px;
             text-align: center;
@@ -1401,12 +1426,6 @@
             margin: 0;
         }
 
-        .zona-botones {
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-        }
-
         .botones-filtros-superior,
         .grupo-botones-derecha {
             margin-top: 0;
@@ -1605,10 +1624,35 @@
         color: #146c43;
     }
 
-
     </style>
 
+    <style>
+    .grupo-fechas-fin {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-end;
+        gap: 10px;
+        white-space: nowrap;
+        flex-wrap: nowrap;
+    }
 
+    .grupo-fechas-fin .campo-fecha-fin {
+        width: 150px;
+        min-width: 150px;
+    }
+
+    .grupo-fechas-fin input {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .grupo-fechas-fin button {
+        flex: 0 0 auto;
+        height: 38px;
+    }
+
+    </style>
 </head>
 
 <body>
@@ -1716,7 +1760,13 @@
 
     <div class="filtros">
 
-        <form method="get">
+
+        <form id="buscarFechasForm" method="get">
+            <input type="hidden" name="modo_busqueda_fecha" value="1">
+        </form>
+
+        <form id="formularioFiltros" method="get">
+
 
             <div class="filtros-layout">
 
@@ -1926,8 +1976,47 @@
 
                         </div>
 
+                        <!-- BOTONES -->
+                        <div class="zona-botones">
+                            <div class="botones-filtros botones-filtros-superior">
+                                <button
+                                    type="submit"
+                                    class="boton-pdf"
+                                    style="background:#198754;"
+                                >
+                                    BUSCAR
+                                </button>
 
+                                <a
+                                    href="#"
+                                    id="btnExportarPDF"
+                                    class="boton-pdf"
+                                    style="background:#0d6efd;"
+                                >
+                                    Exportar PDF
+                                </a>
+
+                                <button
+                                    type="button"
+                                    id="btnPDFEmpresas"
+                                    class="boton-pdf"
+                                    style="background:#0d6efd;"
+                                >
+                                    Exportar PDF por EMPRESA
+                                </button>
+                            </div>
+
+
+
+                        </div>
                     </div>
+
+
+
+
+
+
+
 
 
                     <!-- =================================================
@@ -2038,50 +2127,54 @@
                     </div>
 
 
-
-
-
-
                 </div>
 
 
-                <!-- BOTONES -->
-                <!-- BOTONES -->
-                <div class="zona-botones">
 
-                    <div class="botones-filtros botones-filtros-superior">
+
+
+
+
+
+                <!-- FECHAS DE FIN -->
+                <div class="zona-botonesF">
+
+                    <div class="grupo-fechas-fin">
+
+                        <div class="campo campo-fecha-fin">
+                            <label>Fecha de fin desde</label>
+                            <input
+                                type="date"
+                                name="fecha_fin_desde"
+                                form="buscarFechasForm"
+                                value="{{ fecha_fin_desde }}"
+                            >
+                        </div>
+
+                        <div class="campo campo-fecha-fin">
+                            <label>Fecha de fin hasta</label>
+                            <input
+                                type="date"
+                                name="fecha_fin_hasta"
+                                form="buscarFechasForm"
+                                value="{{ fecha_fin_hasta }}"
+                            >
+                        </div>
+
+
+
                         <button
                             type="submit"
+                            form="buscarFechasForm"
                             class="boton"
                             style="background:#198754;"
                         >
-                            BUSCAR
+                            BUSCAR por VENCIMIENTO
                         </button>
-                    </div>
-
-                    <div class="grupo-botones-derecha">
-
-                        <div class="botones-filtros botones-filtros-inferior">
-                            <a
-                                href="#"
-                                id="btnExportarPDF"
-                                class="boton-pdf"
-                                style="background:#0d6efd;"
-                            >
-                                Exportar PDF
-                            </a>
-
-                            <button
-                                type="button"
-                                id="btnPDFEmpresas"
-                                class="boton-pdf"
-                                style="background:#0d6efd;"
-                            >
-                                Exportar PDF por EMPRESA
-                            </button>
-                        </div>
 
                     </div>
+
+
 
                 </div>
                
@@ -2299,56 +2392,39 @@
             margin-bottom:8px;
         ">
 
-            <!-- IZQUIERDA -->
-            <div style="display:flex; align-items:center; gap:8px; white-space:nowrap;">
+            {% if modo_busqueda_fecha %}
+
+                <div style="display:flex; align-items:center; gap:12px; white-space:nowrap;">
+                    <h2 style="margin:0;">Búsqueda por Vencimiento</h2>
+                    <span>{{ total_registros }} registros</span>
+                    <span>{{ cantidad_proveedores }} proveedores</span>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:18px; white-space:nowrap;">
+                    <strong>Total licitaciones: {{ total_ofertas_resultados|floatformat:"2g" }}</strong>
+                    <strong>Total O/C: {{ total_oc_resultados|floatformat:"2g" }}</strong>
+                </div>
+
+            {% else %}
+
                 <h2 style="margin:0;">Resultados</h2>
-                <span id="cantidadRegistros">{{ total_registros }} registros</span>
-            </div>
 
-            <!-- CENTRO: CARGA PROGRESIVA -->
-            <div style="
-                display:flex;
-                align-items:center;
-                justify-content:center;
-                gap:10px;
-                white-space:nowrap;
-                flex:1;
-            ">
+                <div style="display:flex; align-items:center; justify-content:center; gap:10px; white-space:nowrap; flex:1;">
+                    {% if empresa_seleccionada %}
+                        <strong>Todos los registros de la empresa</strong>
+                    {% else %}
+                        <strong id="estadoCarga">Mostrando {{ registros|length }} de {{ total_registros }}</strong>
+                    {% endif %}
+                </div>
 
-                {% if empresa_seleccionada %}
+                <div style="display:flex; align-items:center; gap:18px; white-space:nowrap;">
+                    <strong>Total licitaciones: {{ total_ofertas_resultados|floatformat:"2g" }}</strong>
+                    <strong>Total O/C: {{ total_oc_resultados|floatformat:"2g" }}</strong>
+                </div>
 
-                    <strong>Todos los registros de la empresa</strong>
-
-                {% else %}
-
-                    <strong id="estadoCarga">
-                        Mostrando {{ registros|length }} de {{ total_registros }}
-                    </strong>
-
-                {% endif %}
-
-            </div>
-
-
-            <!-- DERECHA -->
-            <div style="
-                display:flex;
-                align-items:center;
-                gap:18px;
-                white-space:nowrap;
-            ">
-                <strong>
-                    Total licitaciones: {{ total_ofertas_resultados|floatformat:"2g" }}
-                </strong>
-                <strong>
-                    Total O/C: {{ total_oc_resultados|floatformat:"2g" }}
-                </strong>
-            </div>
+            {% endif %}
 
         </div>
-
-
-
 
 
         <div class="tabla-contenedor">
@@ -2594,7 +2670,7 @@
                     "none";
 
                 const formulario =
-                    document.querySelector(".filtros form");
+                    document.getElementById("formularioFiltros")
 
                 if (formulario) {
                     formulario.submit();
@@ -2695,8 +2771,7 @@
                 // Al seleccionar una empresa del desplegable,
                 // aplicar el filtro automáticamente.
                 const formulario =
-                    document.querySelector(".filtros form");
-
+                    document.getElementById("formularioFiltros")
                 if (formulario) {
                     formulario.submit();
                 }
@@ -2836,7 +2911,8 @@
                 filtroOC.value = numeroOC;
 
                 const formulario =
-                    document.querySelector(".filtros form");
+                    document.getElementById("formularioFiltros")
+
 
                 if (formulario) {
                     formulario.submit();
@@ -2934,7 +3010,9 @@
 
                     filtroOC.value = numeroOC;
 
-                    const formulario = document.querySelector(".filtros form");
+                    const formulario = 
+                        document.getElementById("formularioFiltros")
+
 
                     if (formulario) {
                         formulario.submit();
@@ -3048,7 +3126,8 @@
 
                 // Buscar automáticamente.
                 const formulario =
-                    document.querySelector(".filtros form");
+                    document.getElementById("formularioFiltros")
+
 
                 if (formulario) {
                     formulario.submit();
@@ -3063,7 +3142,7 @@
     // =========================================================
 
     const filtroProceso = document.querySelector(
-        '.filtros form input[name="proceso"]'
+        '#formularioFiltros input[name="proceso"]'
     );
 
     if (filtroProceso) {
@@ -3124,7 +3203,9 @@
         empresaResultados.innerHTML = "";
         empresaResultados.style.display = "none";
 
-        const formulario = document.querySelector(".filtros form");
+        const formulario = 
+            document.getElementById("formularioFiltros")
+
 
         if (formulario) {
             formulario.submit();
@@ -3255,7 +3336,8 @@
     function obtenerParametrosFiltros() {
 
         const formulario =
-            document.querySelector(".filtros form");
+            document.getElementById("formularioFiltros")
+
 
         const datos =
             new FormData(formulario);
@@ -4129,7 +4211,8 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
     // manual mediante el botón BUSCAR.
 
     const formularioFiltros =
-        document.querySelector(".filtros form");
+
+        document.getElementById("formularioFiltros")
 
     if (formularioFiltros) {
 
@@ -5929,6 +6012,43 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 </script>
+
+
+<script>
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const fechas = [
+        'input[name="fecha_fin_desde"]',
+        'input[name="fecha_fin_hasta"]'
+    ];
+
+    fechas.forEach(function (selector) {
+
+        const campo = document.querySelector(selector);
+
+        if (campo && typeof campo.showPicker === "function") {
+
+            campo.addEventListener("click", function () {
+
+                this.showPicker();
+
+            });
+
+        }
+
+    });
+
+});
+
+
+
+</script>
+
+
+
+
 </body>
 
 </html>

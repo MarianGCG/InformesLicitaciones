@@ -309,6 +309,24 @@ class RegistroLicitacion(models.Model):
         null=True
     )
 
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["fecha_fin_contrato"],
+                name="idx_reg_fecha_fin"
+            ),
+            models.Index(
+                fields=[
+                    "numero_proceso",
+                    "numero_renglon",
+                    "fecha_fin_contrato",
+                ],
+                name="idx_reg_proc_reng_fecha"
+            ),
+        ]
+
+        
     def __str__(self):
         return (
             f"{self.numero_proceso or 'Sin proceso'} - "

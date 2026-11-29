@@ -206,7 +206,7 @@
 const etiquetas = {{ etiquetas|safe }};
 const cantidades = {{ cantidades|safe }};
 const detalles = {{ detalles|safe }};
-
+const cantidadesProveedores = {{ cantidades_proveedores|safe }};
 
 Chart.register(ChartDataLabels);
 
@@ -340,9 +340,13 @@ function mostrarDetalle(indice) {
         'detalleVencimientos'
     );
 
+
+
     titulo.innerText =
         'Vencimientos de ' + periodo +
-        ' (' + registros.length + ' renglones)';
+        ' (' + registros.length + ' renglones)' +
+        ' - ' + cantidadesProveedores[indice] +
+        ' proveedores';
 
 
     tbody.innerHTML = '';

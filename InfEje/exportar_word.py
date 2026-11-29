@@ -823,10 +823,20 @@ def agregar_tabla_resultados(documento, registros, empresa, hay_mas_registros=Fa
         width=Inches(8.0)
     )
 
-def agregar_tabla_movimientos_renovacion(documento, registros):
+
+
+def agregar_tabla_movimientos_renovacion(
+    documento,
+    registros,
+    fechas_fin_por_clave=None
+):
+
+
     """
     Genera la tabla de movimientos de renovación como imagen
     y la inserta en el documento Word.
+    Agrupa por Empresa + Proceso + Renglón.
+    Conserva la fecha de fin más lejana.
     """
 
     columnas = [
@@ -841,9 +851,46 @@ def agregar_tabla_movimientos_renovacion(documento, registros):
     fuente_encabezado = obtener_fuente(20, negrita=True)
     fuente_normal = obtener_fuente(19)
 
-    filas = []
+    # ========================================================
+    # AGRUPAR POR EMPRESA + PROCESO + RENGLÓN
+    # ========================================================
+
+    registros_agrupados = {}
 
     for registro in registros:
+
+        empresa = (
+            getattr(registro, "empresa_proveedor", None)
+            or getattr(registro, "empresa_oferente", None)
+        )
+
+        clave = (
+            empresa.id if empresa else registro.pk,
+            registro.numero_proceso,
+            registro.numero_renglon,
+        )
+
+        anterior = registros_agrupados.get(clave)
+
+        if (
+            anterior is None
+            or (
+                registro.fecha_fin_contrato or date.min,
+                registro.id or 0
+            ) > (
+                anterior.fecha_fin_contrato or date.min,
+                anterior.id or 0
+            )
+        ):
+            registros_agrupados[clave] = registro
+
+    # ========================================================
+    # PREPARAR FILAS
+    # ========================================================
+
+    filas = []
+
+    for registro in registros_agrupados.values():
 
         empresa = (
             getattr(registro, "empresa_proveedor", None)
@@ -854,9 +901,19 @@ def agregar_tabla_movimientos_renovacion(documento, registros):
             empresa.nombre if empresa else "-"
         )
 
-        fecha_fin = formatear_fecha(
-            getattr(registro, "fecha_fin_contrato", None)
+
+        clave = (
+            registro.numero_proceso,
+            registro.numero_renglon,
+            registro.fecha_apertura,
         )
+
+        fecha_fin_registro = (
+            (fechas_fin_por_clave or {}).get(clave)
+            or getattr(registro, "fecha_fin_contrato", None)
+        )
+
+        fecha_fin = formatear_fecha(fecha_fin_registro)
 
         filas.append([
             texto(nombre_empresa),
@@ -1068,6 +1125,7 @@ def agregar_tabla_movimientos_renovacion(documento, registros):
         buffer,
         width=Inches(8.0)
     )
+
 
 
 def agregar_linea(documento, etiqueta, valor, tamano=None):
@@ -1450,6 +1508,7 @@ def generar_word_mails(
     fecha_desde=None,
     fecha_hasta=None,
     incluir_cotizacion=False,
+    fechas_fin_por_clave=None,
 ):
 
 
@@ -1478,6 +1537,9 @@ def generar_word_mails(
 
 
     documento = Document()
+
+
+
 
     # --------------------------------------------------------
     # CONFIGURACIÓN DE PÁGINA
@@ -1681,10 +1743,15 @@ def generar_word_mails(
         if imprimir_movimientos:
 
             if definicion_carta and definicion_carta.es_renovacion:
+
+
                 agregar_tabla_movimientos_renovacion(
                     documento,
-                    registros_movimientos
+                    registros_movimientos,
+                    fechas_fin_por_clave
                 )
+
+
             else:
                 agregar_tabla_resultados(
                     documento,
