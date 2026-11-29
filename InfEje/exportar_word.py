@@ -1557,6 +1557,10 @@ def generar_word_mails(
         registros
     ) in enumerate(empresas_con_registros):
 
+        # Actualizar los datos desde el maestro Empresa en cada generación.
+        # Así se utilizan siempre el tipo de destinatario y el género vigentes.
+        empresa.refresh_from_db()
+
         registros_ordenados = sorted(
             registros,
             key=lambda r: (
@@ -1633,31 +1637,60 @@ def generar_word_mails(
         # PLANTILLA DE CARTA
         # ----------------------------------------------------
 
-        tipo = (
-            empresa.tipo_destinatario
-            or "empresa"
-        ).lower()
 
-        if tipo == "empresa":
-            genero = None
-        else:
+
+        # ----------------------------------------------------
+        # DETERMINAR EL TIPO DE PLANTILLA CON LOS DATOS VIGENTES
+        # DEL MAESTRO EMPRESA
+        # ----------------------------------------------------
+
+        tipo_maestro = (
+            (empresa.tipo_destinatario or "")
+            .strip()
+            .lower()
+        )
+
+        if tipo_maestro == "empresa":
+            tipo = "empresa"
+
+        elif tipo_maestro == "persona":
             genero = (
-                empresa.genero
-                or None
+                (empresa.genero or "")
+                .strip()
+                .lower()
+            )
+
+            if genero not in ("mujer", "hombre"):
+                raise ValueError(
+                    f"No se puede generar la carta {carta} para "
+                    f"'{empresa.nombre}' (CUIT {empresa.cuit}): "
+                    "está identificada como Persona, pero no tiene "
+                    "un género válido cargado en el maestro de Empresas."
+                )
+
+            tipo = genero
+
+        else:
+            raise ValueError(
+                f"No se puede generar la carta {carta} para "
+                f"'{empresa.nombre}' (CUIT {empresa.cuit}): "
+                "el campo Tipo destinatario del maestro de Empresas "
+                "no está cargado correctamente."
             )
 
         plantilla = CartaPlantilla.objects.filter(
             carta=str(carta),
             tipo_destinatario=tipo,
-            genero=genero,
         ).first()
 
-        asunto = ""
-        contenido_html = ""
+        if not plantilla:
+            raise ValueError(
+                f"No existe una plantilla para la carta {carta} "
+                f"y el tipo de destinatario '{tipo}'."
+            )
 
-        if plantilla:
-            asunto = plantilla.asunto or ""
-            contenido_html = plantilla.contenido_html or ""
+        asunto = plantilla.asunto or ""
+        contenido_html = plantilla.contenido_html or ""
 
         nombre_pila = (
             empresa.nombre_pila

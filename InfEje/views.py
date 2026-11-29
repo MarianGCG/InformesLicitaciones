@@ -4545,6 +4545,8 @@ def editar_carta(request):
         tipo_destinatario = "empresa"
         genero = None
 
+    tipo_plantilla = destinatario_vista
+
     # ------------------------------------------------------------
     # EMPRESA PARA VISTA PREVIA
     # ------------------------------------------------------------
@@ -4596,21 +4598,21 @@ def editar_carta(request):
         else str(codigo_carta)
     )
 
+
     plantilla = CartaPlantilla.objects.filter(
         carta=codigo_plantilla,
-        tipo_destinatario=tipo_destinatario,
-        genero=genero,
+        tipo_destinatario=tipo_plantilla,
     ).first()
+
 
     # Si todavía no existe, preparar una instancia vacía
     # sin crear un registro en la base de datos.
     if plantilla is None:
+
         plantilla = CartaPlantilla(
             carta=codigo_plantilla,
-            tipo_destinatario=tipo_destinatario,
-            genero=genero,
+            tipo_destinatario=tipo_plantilla,
         )
-
 
 
 
@@ -4855,10 +4857,10 @@ def editar_carta(request):
                     # GUARDAR ASUNTO Y CONTENIDO DE LA PLANTILLA
                     # ------------------------------------------------
 
+
                     plantilla, _ = CartaPlantilla.objects.get_or_create(
                         carta=str(definicion.codigo),
-                        tipo_destinatario=tipo_destinatario,
-                        genero=genero,
+                        tipo_destinatario=tipo_plantilla,
                     )
 
                     plantilla.asunto = (
@@ -5002,38 +5004,23 @@ def editar_carta(request):
     )
 
 
-
-
 def obtener_plantilla_carta(request, carta, tipo_destinatario):
 
-    destinatario_vista = (
+    tipo = (
         request.GET.get("destinatario_vista")
         or request.POST.get("destinatario_vista")
+        or tipo_destinatario
     )
 
-    if destinatario_vista == "mujer":
-        tipo_destinatario = "persona"
-        genero = "mujer"
-    elif destinatario_vista == "hombre":
-        tipo_destinatario = "persona"
-        genero = "hombre"
-    elif destinatario_vista == "empresa":
-        tipo_destinatario = "empresa"
-        genero = None
-    else:
-        genero = request.GET.get("genero") or None
-
-    print("====================================")
-    print("CARGANDO PLANTILLA")
-    print("Carta:", carta)
-    print("Tipo:", tipo_destinatario)
-    print("Genero:", genero)
-    print("====================================")
+    if tipo not in ("empresa", "mujer", "hombre"):
+        return JsonResponse(
+            {"error": "Tipo de destinatario inválido."},
+            status=400,
+        )
 
     plantilla = CartaPlantilla.objects.filter(
         carta=str(carta),
-        tipo_destinatario=tipo_destinatario,
-        genero=genero,
+        tipo_destinatario=tipo,
     ).first()
 
     if not plantilla:
@@ -5048,42 +5035,28 @@ def obtener_plantilla_carta(request, carta, tipo_destinatario):
     })
 
 
+
 @require_POST
 def guardar_plantilla_carta(request):
 
     try:
-
         datos = json.loads(request.body)
 
         carta = str(datos.get("carta"))
+        tipo = datos.get("destinatario_vista")
 
-        destinatario_vista = datos.get("destinatario_vista")
+        if tipo not in ("empresa", "mujer", "hombre"):
+            return JsonResponse({
+                "ok": False,
+                "error": "Tipo de destinatario inválido."
+            }, status=400)
 
-        if destinatario_vista == "mujer":
-            tipo_destinatario = "persona"
-            genero = "mujer"
-        elif destinatario_vista == "hombre":
-            tipo_destinatario = "persona"
-            genero = "hombre"
-        else:
-            tipo_destinatario = "empresa"
-            genero = None
         asunto = datos.get("asunto") or ""
         contenido_html = datos.get("contenido_html") or ""
 
-        print("====================================")
-        print("GUARDANDO PLANTILLA")
-        print("Carta:", carta)
-        print("Tipo:", tipo_destinatario)
-        print("Genero:", genero)
-        print("Asunto:", asunto)
-        print("Contenido:", contenido_html[:100])
-        print("====================================")
-
         plantilla, creada = CartaPlantilla.objects.get_or_create(
             carta=carta,
-            tipo_destinatario=tipo_destinatario,
-            genero=genero
+            tipo_destinatario=tipo,
         )
 
         plantilla.asunto = asunto
@@ -5103,6 +5076,7 @@ def guardar_plantilla_carta(request):
             "ok": False,
             "error": str(e)
         }, status=500)
+
 
 # ============================================================
 # CONFIGURACIÓN DE CARTAS DESDE INFORMESLICITACIONES

@@ -403,7 +403,6 @@ class SeguimientoCartasFlow(models.Model):
 # ============================================================
 # PLANTILLAS DE CARTAS
 # ============================================================
-
 class CartaPlantilla(models.Model):
 
     CARTA_CHOICES = [
@@ -414,29 +413,20 @@ class CartaPlantilla(models.Model):
     ]
 
     TIPO_DESTINATARIO_CHOICES = [
-        ("persona", "Persona"),
         ("empresa", "Empresa"),
+        ("mujer", "Mujer"),
+        ("hombre", "Hombre"),
     ]
-
 
     carta = models.CharField(
         max_length=50,
         db_index=True
     )
+
     tipo_destinatario = models.CharField(
         max_length=20,
         choices=TIPO_DESTINATARIO_CHOICES,
-        default="persona"
-    )
-
-    genero = models.CharField(
-        max_length=10,
-        choices=[
-            ("mujer", "Mujer"),
-            ("hombre", "Hombre"),
-        ],
-        blank=True,
-        null=True
+        default="empresa"
     )
 
     asunto = models.CharField(
@@ -455,27 +445,18 @@ class CartaPlantilla(models.Model):
     )
 
     class Meta:
-
-
         constraints = [
             models.UniqueConstraint(
-                fields=[
-                    "carta",
-                    "tipo_destinatario",
-                    "genero",
-                ],
-                name="unique_carta_tipo_genero"
+                fields=["carta", "tipo_destinatario"],
+                name="unique_carta_tipo_destinatario"
             )
         ]
 
-
     def __str__(self):
-
         return (
-            f"{self.get_carta_display()} - "
+            f"{self.carta} - "
             f"{self.get_tipo_destinatario_display()}"
         )
-
 
 # ============================================================
 # CONFIGURACIÓN DINÁMICA DE CARTAS
