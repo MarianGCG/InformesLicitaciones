@@ -2728,14 +2728,19 @@ def guardar_emails(request, empresa_id):
         ]
     )
 
-    messages.success(
-        request,
-        f"Datos de {empresa.nombre} actualizados correctamente."
-    )
+    mensaje = f"Datos de {empresa.nombre} actualizados correctamente."
+
+    # Si el guardado viene por AJAX, devolver JSON
+    # sin recargar la pantalla.
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({
+            "ok": True,
+            "mensaje": mensaje,
+        })
+
+    messages.success(request, mensaje)
 
     return redirect("empresas")
-    
-
 
 def armar_estrategia(compradores):
     """

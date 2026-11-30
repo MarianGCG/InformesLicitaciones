@@ -2646,7 +2646,53 @@ async function actualizarProveedoresCarta() {
         if (!carta) {
             throw new Error("No se encontró la carta seleccionada.");
         }
+        // =====================================================
+        // CONFIGURACIÓN COMÚN: INCLUIR / EXCLUIR
+        // =====================================================
 
+        const todosLosProveedores = Boolean(carta.todos_proveedores);
+
+        const condiciones = carta.condiciones || [];
+
+        const incluir = condiciones
+            .filter(c => c.tipo === "incluir")
+            .map(c => String(c.codigo_evento));
+
+        const excluir = condiciones
+            .filter(c => c.tipo === "excluir")
+            .map(c => String(c.codigo_evento));
+
+        // Empresas con movimientos de cartas incluidas.
+        const empresasIncluidas = new Set();
+
+        filasHistorial.forEach(fila => {
+            const empresaId = String(fila.dataset.empresa || "");
+            const cartaMovimiento = String(fila.dataset.cartaId || "");
+
+            if (
+                empresaId &&
+                cartaMovimiento &&
+                incluir.includes(cartaMovimiento)
+            ) {
+                empresasIncluidas.add(empresaId);
+            }
+        });
+
+        // Empresas con movimientos de cartas excluidas.
+        const empresasExcluidas = new Set();
+
+        filasHistorial.forEach(fila => {
+            const empresaId = String(fila.dataset.empresa || "");
+            const cartaMovimiento = String(fila.dataset.cartaId || "");
+
+            if (
+                empresaId &&
+                cartaMovimiento &&
+                excluir.includes(cartaMovimiento)
+            ) {
+                empresasExcluidas.add(empresaId);
+            }
+        });
 
         // RENOVACIONES: buscar empresas según los vencimientos
         // configurados en CartaDefinicion.
@@ -2673,8 +2719,38 @@ async function actualizarProveedoresCarta() {
 
             tablaSeleccionados.innerHTML = "";
 
+
+            const empresasAgregadas = new Set();
+
             (datosVencimientos.empresas || []).forEach(empresa => {
+
+                const empresaId = String(empresa.id);
+
+                // Si no están habilitados todos los proveedores,
+                // debe existir un movimiento incluido.
+                if (
+                    !todosLosProveedores &&
+                    !empresasIncluidas.has(empresaId)
+                ) {
+                    return;
+                }
+
+                // Las exclusiones se aplican siempre.
+                if (empresasExcluidas.has(empresaId)) {
+                    return;
+                }
+
+                // Evitar duplicados.
+                if (empresasAgregadas.has(empresaId)) {
+                    return;
+                }
+
+                empresasAgregadas.add(empresaId);
+
                 const nuevaFila = document.createElement("tr");
+
+
+
 
                 nuevaFila.dataset.empresaId = String(empresa.id);
                 nuevaFila.dataset.fechaEnvioAnterior = "";
@@ -2727,50 +2803,6 @@ async function actualizarProveedoresCarta() {
 
 
 
-        // Configuración guardada de la carta seleccionada.
-        const todosLosProveedores = Boolean(carta.todos_proveedores);
-
-        const condiciones = carta.condiciones || [];
-
-        const incluir = condiciones
-            .filter(c => c.tipo === "incluir")
-            .map(c => String(c.codigo_evento));
-
-        const excluir = condiciones
-            .filter(c => c.tipo === "excluir")
-            .map(c => String(c.codigo_evento));
-
-        // Empresas con movimientos de cartas incluidas.
-        const empresasIncluidas = new Set();
-
-        filasHistorial.forEach(fila => {
-            const empresaId = String(fila.dataset.empresa || "");
-            const cartaMovimiento = String(fila.dataset.cartaId || "");
-
-            if (
-                empresaId &&
-                cartaMovimiento &&
-                incluir.includes(cartaMovimiento)
-            ) {
-                empresasIncluidas.add(empresaId);
-            }
-        });
-
-        // Empresas con movimientos de cartas excluidas.
-        const empresasExcluidas = new Set();
-
-        filasHistorial.forEach(fila => {
-            const empresaId = String(fila.dataset.empresa || "");
-            const cartaMovimiento = String(fila.dataset.cartaId || "");
-
-            if (
-                empresaId &&
-                cartaMovimiento &&
-                excluir.includes(cartaMovimiento)
-            ) {
-                empresasExcluidas.add(empresaId);
-            }
-        });
 
         // Recorrer los proveedores disponibles.
         const empresasAgregadas = new Set();

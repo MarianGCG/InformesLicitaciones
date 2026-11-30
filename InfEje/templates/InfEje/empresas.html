@@ -400,10 +400,23 @@
                         Email 3
                         ({{ total_email3 }})
                     </th>
-                    <th>Empr</th>
-                    <th>Nombre pila</th>
+                    <th
+                        id="ordenarEmpr"
+                        style="cursor: pointer;"
+                    >
+                        Empr ↕
+                    </th>
 
-                    <th>Género</th>            
+                    <th>Nombre pila</th>
+     
+                    
+                    <th
+                        id="ordenarGenero"
+                        style="cursor: pointer;"
+                    >
+                        Género ↕
+                    </th>
+
                     <th>Comentarios</th>
                     <th>Datos de WEB</th>
                     <th></th>
@@ -421,13 +434,6 @@
                         class="fila-empresa"
                         data-busqueda="{{ empresa.nombre|lower }} {{ empresa.cuit }}"
                     >
-                        <form
-                            method="post"
-                            action="{% url 'guardar_emails' empresa.id %}"
-                        >
-
-                            {% csrf_token %}
-
                             <td class="cuit">
                                 {{ empresa.cuit }}
                             </td>
@@ -440,6 +446,7 @@
                                 <input
                                     type="text"
                                     name="archivo_inicial"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.archivo_inicial|default:'' }}"
                                     placeholder="Archivo inicial"
                                 >
@@ -449,6 +456,7 @@
                                 <input
                                     type="text"
                                     name="provincia"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.provincia|default:'' }}"
                                     placeholder="Provincia"
                                 >
@@ -457,6 +465,7 @@
                                 <input
                                     type="text"
                                     name="telefono"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.telefono|default:'' }}"
                                     placeholder="Teléfono"
                                 >
@@ -466,6 +475,7 @@
                                 <input
                                     type="email"
                                     name="email"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.email|default:'' }}"
                                     placeholder="Email 1"
                                 >
@@ -475,6 +485,7 @@
                                 <input
                                     type="email"
                                     name="email_2"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.email_2|default:'' }}"
                                     placeholder="Email 2"
                                 >
@@ -484,6 +495,7 @@
                                 <input
                                     type="email"
                                     name="email_3"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.email_3|default:'' }}"
                                     placeholder="Email 3"
                                 >
@@ -494,6 +506,7 @@
                                 <input
                                     type="checkbox"
                                     name="tipo_destinatario"
+                                    form="form-{{ empresa.id }}"
                                     value="empresa"
                                     {% if empresa.tipo_destinatario == "empresa" %}checked{% endif %}
                                     style="
@@ -509,13 +522,15 @@
                                 <input
                                     type="text"
                                     name="nombre_pila"
+                                    form="form-{{ empresa.id }}"
                                     value="{{ empresa.nombre_pila|default:'' }}"
                                 >
                             </td>
 
 
                             <td>
-                                <select name="genero">
+                                <select name="genero"
+                                    form="form-{{ empresa.id }}">
                                     <option value="">-</option>
                                     <option value="mujer"
                                         {% if empresa.genero == "mujer" %}selected{% endif %}>
@@ -532,12 +547,14 @@
                             <td>
                                 <textarea
                                     name="comentarios"
+                                    form="form-{{ empresa.id }}"
                                     placeholder="Comentarios..."
                                 >{{ empresa.comentarios|default:'' }}</textarea>
                             </td>
 
                             <td>
-                                <select name="datos_web" style="width: 100%; font-size: 12px;">
+                                <select name="datos_web"
+                                    form="form-{{ empresa.id }}" style="width: 100%; font-size: 12px;">
                                     <option value="">-</option>
                                     <option value="1" {% if empresa.datos_web == 1 %}selected{% endif %}>
                                         Teléfono de WEB
@@ -552,18 +569,21 @@
                             </td>
 
                             <td>
-                                <button
-                                    type="submit"
-                                    class="boton azul"
-                                    style="height: 28px; padding: 0 7px; font-size: 11px;"
+                                <form
+                                    id="form-{{ empresa.id }}"
+                                    method="post"
+                                    action="{% url 'guardar_emails' empresa.id %}"
                                 >
-                                    GUARDAR
-                                </button>
+                                    {% csrf_token %}
+                                    <button
+                                        type="submit"
+                                        class="boton azul"
+                                        style="height: 28px; padding: 0 7px; font-size: 11px;"
+                                    >
+                                        GUARDAR
+                                    </button>
+                                </form>
                             </td>
-
-
-
-                        </form>
 
                     </tr>
 
@@ -647,6 +667,91 @@
 
 </script>
 
+<script>
+
+// =====================================================
+// GUARDAR EMPRESA SIN RECARGAR LA PÁGINA
+// =====================================================
+
+document.querySelector("tbody").addEventListener(
+    "submit",
+    async function(event) {
+
+        const formulario = event.target;
+
+        if (!formulario.matches("form")) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const boton = formulario.querySelector(
+            'button[type="submit"]'
+        );
+
+        const textoOriginal = boton.textContent;
+
+        boton.disabled = true;
+        boton.textContent = "GUARDANDO...";
+
+        try {
+
+            const respuesta = await fetch(
+                formulario.action,
+                {
+                    method: "POST",
+                    body: new FormData(formulario),
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                }
+            );
+
+            const datos = await respuesta.json();
+
+            if (!respuesta.ok || !datos.ok) {
+                throw new Error(
+                    datos.error || "No se pudo guardar."
+                );
+            }
+
+            // Mostrar confirmación sin recargar.
+            let mensaje = document.getElementById(
+                "mensajeGuardadoAjax"
+            );
+
+            if (!mensaje) {
+
+                mensaje = document.createElement("span");
+
+                mensaje.id = "mensajeGuardadoAjax";
+
+                mensaje.className = "mensaje-guardado";
+
+                document.getElementById(
+                    "busquedaEmpresa"
+                ).parentElement.appendChild(mensaje);
+
+            }
+
+            mensaje.textContent = datos.mensaje;
+
+        } catch (error) {
+
+            alert("Error al guardar: " + error.message);
+
+        } finally {
+
+            boton.disabled = false;
+            boton.textContent = textoOriginal;
+
+        }
+
+    },
+    true
+);
+
+</script>
 
 <script>
 (function () {
@@ -783,6 +888,30 @@
                 5,
                 this,
                 "Email 1 ({{ total_email1 }})"
+            );
+
+        });
+
+    document
+        .getElementById("ordenarEmpr")
+        .addEventListener("click", function () {
+
+            ordenar(
+                8,
+                this,
+                "Empr"
+            );
+
+        });
+    // ORDENAR POR GÉNERO
+    document
+        .getElementById("ordenarGenero")
+        .addEventListener("click", function () {
+
+            ordenar(
+                10,
+                this,
+                "Género"
             );
 
         });

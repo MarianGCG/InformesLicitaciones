@@ -856,6 +856,7 @@ def agregar_tabla_movimientos_renovacion(
     # ========================================================
 
     registros_agrupados = {}
+    claves_con_orden_compra = set()
 
     for registro in registros:
 
@@ -869,6 +870,11 @@ def agregar_tabla_movimientos_renovacion(
             registro.numero_proceso,
             registro.numero_renglon,
         )
+
+        # La OC puede estar cargada en otro registro del mismo
+        # proceso y renglón, aunque no sea el que conserva la fecha más lejana.
+        if getattr(registro, "numero_oc", None):
+            claves_con_orden_compra.add(clave)
 
         anterior = registros_agrupados.get(clave)
 
@@ -901,24 +907,33 @@ def agregar_tabla_movimientos_renovacion(
             empresa.nombre if empresa else "-"
         )
 
+        clave_grupo = (
+            empresa.id if empresa else registro.pk,
+            registro.numero_proceso,
+            registro.numero_renglon,
+        )
 
-        clave = (
+        clave_fecha = (
             registro.numero_proceso,
             registro.numero_renglon,
             registro.fecha_apertura,
         )
 
         fecha_fin_registro = (
-            (fechas_fin_por_clave or {}).get(clave)
+            (fechas_fin_por_clave or {}).get(clave_fecha)
             or getattr(registro, "fecha_fin_contrato", None)
         )
+
+        numero_proceso = texto(registro.numero_proceso)
+        if clave_grupo in claves_con_orden_compra:
+            numero_proceso += " *"
 
         fecha_fin = formatear_fecha(fecha_fin_registro)
 
         filas.append([
             texto(nombre_empresa),
             texto(registro.comprador),
-            texto(registro.numero_proceso),
+            numero_proceso,
             texto(registro.numero_renglon),
             texto(fecha_fin),
             texto(registro.descripcion_renglon),
@@ -1480,6 +1495,7 @@ class _HTMLToDocxParser(HTMLParser):
         run.bold = self.negrita
         run.italic = self.cursiva
         run.underline = self.subrayado
+        run.font.name = "Verdana"
         run.font.size = Pt(11)
         self.parrafo_tiene_contenido = True
 
@@ -1538,8 +1554,20 @@ def generar_word_mails(
 
     documento = Document()
 
+    # Fuente predeterminada de la carta y sus párrafos auxiliares.
+    estilo_normal = documento.styles["Normal"]
+    estilo_normal.font.name = "Verdana"
+    estilo_normal.font.size = Pt(11)
 
-
+    rpr = estilo_normal.element.get_or_add_rPr()
+    rfonts = rpr.rFonts
+    if rfonts is None:
+        rfonts = OxmlElement("w:rFonts")
+        rpr.insert(0, rfonts)
+    rfonts.set(qn("w:ascii"), "Verdana")
+    rfonts.set(qn("w:hAnsi"), "Verdana")
+    rfonts.set(qn("w:eastAsia"), "Verdana")
+    rfonts.set(qn("w:cs"), "Verdana")
 
     # --------------------------------------------------------
     # CONFIGURACIÓN DE PÁGINA
