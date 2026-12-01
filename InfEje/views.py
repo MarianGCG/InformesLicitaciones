@@ -3932,11 +3932,12 @@ def exportar_excel_seguimiento_cartas(request):
         if destino == "demas":
             nombre_hoja = "Demás"
         else:
+
             carta_destino = next(
                 (
                     carta
                     for carta in cartas_definidas
-                    if carta.codigo == destino
+                    if (carta.codigo or "").strip().lower() == destino
                 ),
                 None
             )
@@ -4213,12 +4214,10 @@ def exportar_excel_seguimiento_cartas(request):
         grupos = grupos_por_destino.get(destino, [])
 
         if destino == "demas":
-            titulo = (
-                f"LICITACIONES - PROVEEDORES - al {fecha_informe}"
-            )
+            titulo = "Demás"
             resumen = True
-        else:
 
+        else:
             carta_destino = next(
                 (
                     carta for carta in cartas_definidas
@@ -4226,18 +4225,14 @@ def exportar_excel_seguimiento_cartas(request):
                 ),
                 None
             )
-            nombre_destino = (
+
+            titulo = (
                 carta_destino.nombre
                 if carta_destino
                 else destino
             )
-
-            titulo = (
-                f"LICITACIONES - PROVEEDORES - "
-                f"{nombre_destino} al {fecha_informe}"
-            )
             resumen = False
-
+            
         escribir_pestana(
             ws,
             grupos,
