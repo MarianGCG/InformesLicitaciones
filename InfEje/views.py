@@ -3098,7 +3098,9 @@ def exportar_word_mails(request):
     # ========================================================
     # RENOVACIONES: BUSCAR CONTRATOS Y SUS PARTICIPANTES
     # ========================================================
-
+    # Inicializar para todas las cartas.
+    # Renovaciones reemplaza este diccionario con sus fechas.
+    fechas_fin_por_clave = {}
     if definicion_carta and definicion_carta.es_renovacion:
 
         fecha_desde = definicion_carta.fecha_desde

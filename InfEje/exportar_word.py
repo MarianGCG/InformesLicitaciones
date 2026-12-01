@@ -1606,11 +1606,13 @@ def generar_word_mails(
         )
 
         if es_renovacion:
+
             registros_movimientos = registros_ordenados
             registros = registros_ordenados
             hay_mas_registros = False
 
         else:
+
             registros_movimientos = [
                 registro
                 for registro in registros_ordenados
@@ -1619,10 +1621,13 @@ def generar_word_mails(
 
             if str(carta) == "4":
                 registros = registros_ordenados
+                hay_mas_registros = False
+
             else:
+                hay_mas_registros = len(registros_ordenados) > 6
+
                 registros = registros_ordenados[:6]
                 registros_movimientos = registros_movimientos[:6]
-
 
         # ----------------------------------------------------
         # ORGANISMOS DE LOS 6 REGISTROS DE MAYOR IMPORTE
