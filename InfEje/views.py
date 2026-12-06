@@ -63,23 +63,21 @@ from .exportar_word import generar_word_mails
 # GRÁFICO DE VENCIMIENTOS DE CONTRATOS
 # ============================================================
 
+
 def grafico_vencimientos(request):
 
     # --------------------------------------------------------
-    # 1. OBTENER REGISTROS ADJUDICADOS CON FECHA DE VENCIMIENTO
+    # 1. FILTRO INDEPENDIENTE DE EMPRESA
     # --------------------------------------------------------
+
+    empresa_seleccionada = request.GET.get("empresa_grafico", "")
+    empresas_filtro = Empresa.objects.all().order_by("nombre")
 
     registros = (
         RegistroLicitacion.objects
-        .filter(
-            fecha_fin_contrato__isnull=False
-        )
-        .exclude(
-            numero_oc__isnull=True
-        )
-        .exclude(
-            numero_oc=""
-        )
+        .filter(fecha_fin_contrato__isnull=False)
+        .exclude(numero_oc__isnull=True)
+        .exclude(numero_oc="")
         .exclude(numero_proceso__isnull=True)
         .exclude(numero_proceso="")
         .exclude(numero_renglon__isnull=True)
@@ -93,8 +91,7 @@ def grafico_vencimientos(request):
     )
 
     # --------------------------------------------------------
-    # 2. PROCESO + RENGLÓN
-    #    + FECHA DE APERTURA + oc
+    # 2. REGISTROS ÚNICOS: PROCESO + RENGLÓN + APERTURA
     # --------------------------------------------------------
 
     registros_unicos = {}
@@ -111,8 +108,7 @@ def grafico_vencimientos(request):
             registros_unicos[clave] = registro
 
     # --------------------------------------------------------
-    # 3. BUSCAR TODOS LOS REGISTROS DE ESOS PROCESOS
-    #    INCLUYENDO LOS QUE NO TIENEN OC NI FECHA DE FIN
+    # 3. BUSCAR TODOS LOS PARTICIPANTES DE ESOS PROCESOS
     # --------------------------------------------------------
 
     procesos = {
@@ -120,11 +116,11 @@ def grafico_vencimientos(request):
         for clave in registros_unicos.keys()
     }
 
+    claves_validas = set(registros_unicos.keys())
+
     todos_los_registros = (
         RegistroLicitacion.objects
-        .filter(
-            numero_proceso__in=procesos
-        )
+        .filter(numero_proceso__in=procesos)
         .exclude(numero_renglon__isnull=True)
         .exclude(numero_renglon="")
         .exclude(fecha_apertura__isnull=True)
@@ -138,47 +134,29 @@ def grafico_vencimientos(request):
 
     for registro in todos_los_registros:
 
-
         clave = (
             registro.numero_proceso,
             registro.numero_renglon,
             registro.fecha_apertura,
         )
 
-        if clave not in {
-            (k[0], k[1], k[2])
-            for k in registros_unicos.keys()
-        }:
+        if clave not in claves_validas:
             continue
 
-        registros_por_clave.setdefault(
-            clave, []
-        ).append(registro)
+        registros_por_clave.setdefault(clave, []).append(registro)
 
-
-        
     # --------------------------------------------------------
-    # 4. AGRUPAR POR MES DE VENCIMIENTO
+    # 4. AGRUPAR LOS VENCIMIENTOS POR MES
     # --------------------------------------------------------
 
     vencimientos = defaultdict(list)
     proveedores_por_periodo = defaultdict(set)
-    empresa_seleccionada = request.GET.get("empresa", "")
 
     for clave, registro_adjudicado in registros_unicos.items():
 
+        participantes = registros_por_clave.get(clave, [])
 
-        clave_participantes = clave[:3]
-
-        participantes = registros_por_clave.get(
-            clave_participantes, []
-        )
-
-        # ----------------------------------------------------
-        # REUNIR TODAS LAS EMPRESAS PARTICIPANTES
-        # ----------------------------------------------------
-
-        empresas = {}
+        empresas_participantes = {}
 
         for participante in participantes:
 
@@ -186,55 +164,37 @@ def grafico_vencimientos(request):
                 participante.empresa_oferente,
                 participante.empresa_proveedor,
             ):
-
                 if empresa:
-                    empresas[empresa.id] = empresa
+                    empresas_participantes[empresa.id] = empresa
 
-        # ----------------------------------------------------
-        # FILTRO POR EMPRESA:
-        # INCLUYE ADJUDICADOS Y NO ADJUDICADOS
-        # ----------------------------------------------------
-
+        # Filtro independiente de empresa
         if empresa_seleccionada:
 
             if str(empresa_seleccionada) not in [
                 str(empresa_id)
-                for empresa_id in empresas.keys()
+                for empresa_id in empresas_participantes.keys()
             ]:
                 continue
 
- 
-
-        # ----------------------------------------------------
-        # FECHA DE VENCIMIENTO: SIEMPRE LA DEL ADJUDICADO
-        # ----------------------------------------------------
-
         fecha = registro_adjudicado.fecha_fin_contrato
-
         periodo = fecha.strftime("%Y-%m")
 
-
-        # Contar todas las empresas participantes sin repetir
-        for empresa in empresas.values():
+        for empresa in empresas_participantes.values():
             proveedores_por_periodo[periodo].add(empresa.id)
 
-
-        # Empresa adjudicada
         empresa_adjudicada = (
             registro_adjudicado.empresa_proveedor
             or registro_adjudicado.empresa_oferente
         )
 
-        # Una fila por cada empresa participante
         for empresa in sorted(
-            empresas.values(),
+            empresas_participantes.values(),
             key=lambda e: e.nombre
         ):
 
             adjudicado = "-"
 
             if empresa_adjudicada:
-
                 if empresa.id == empresa_adjudicada.id:
                     adjudicado = "SI"
                 else:
@@ -243,33 +203,82 @@ def grafico_vencimientos(request):
             vencimientos[periodo].append({
 
                 "comprador": registro_adjudicado.comprador or "",
-
                 "proceso": registro_adjudicado.numero_proceso,
-
                 "renglon": registro_adjudicado.numero_renglon,
-
                 "fecha_fin": fecha.strftime("%d/%m/%Y"),
-
                 "proveedor": empresa.nombre,
-
                 "adjudicado": adjudicado,
                 "oc": registro_adjudicado.numero_oc or "",
 
             })
 
-
-
-
     # --------------------------------------------------------
-    # 5. PREPARAR DATOS PARA EL GRÁFICO
+    # 5. PREPARAR EL SELECTOR DE MESES
     # --------------------------------------------------------
 
-    periodos = sorted(vencimientos.keys())
+    periodos_disponibles = sorted(
+        vencimientos.keys(),
+    )
+
+    meses_disponibles = [
+        {
+            "valor": periodo,
+            "etiqueta": datetime.strptime(
+                periodo, "%Y-%m"
+            ).strftime("%m/%Y"),
+        }
+        for periodo in periodos_disponibles
+    ]
+
+    mes_seleccionado = request.GET.get("mes", "todos")
+
+    # --------------------------------------------------------
+    # 6. FILTRAR EL MES ELEGIDO Y LOS DOS SIGUIENTES
+    # --------------------------------------------------------
+
+    if mes_seleccionado and mes_seleccionado != "todos":
+
+        try:
+            fecha_inicio = datetime.strptime(
+                mes_seleccionado, "%Y-%m"
+            )
+
+            periodos_filtrados = []
+
+            for desplazamiento in range(3):
+
+                mes = fecha_inicio.month + desplazamiento
+                anio = fecha_inicio.year
+
+                while mes > 12:
+                    mes -= 12
+                    anio += 1
+
+                periodos_filtrados.append(
+                    f"{anio:04d}-{mes:02d}"
+                )
+
+            periodos = [
+                periodo
+                for periodo in sorted(vencimientos.keys())
+                if periodo in periodos_filtrados
+            ]
+
+        except ValueError:
+            mes_seleccionado = "todos"
+            periodos = sorted(vencimientos.keys())
+
+    else:
+        mes_seleccionado = "todos"
+        periodos = sorted(vencimientos.keys())
+
+    # --------------------------------------------------------
+    # 7. DATOS PARA EL GRÁFICO
+    # --------------------------------------------------------
 
     etiquetas = [
         datetime.strptime(
-            periodo,
-            "%Y-%m"
+            periodo, "%Y-%m"
         ).strftime("%m/%Y")
         for periodo in periodos
     ]
@@ -279,25 +288,35 @@ def grafico_vencimientos(request):
         for periodo in periodos
     ]
 
+    detalles = [
+        vencimientos[periodo]
+        for periodo in periodos
+    ]
+
+    cantidades_proveedores = [
+        len(proveedores_por_periodo[periodo])
+        for periodo in periodos
+    ]
+
     return render(
         request,
         "InfEje/grafico_vencimientos.html",
         {
             "etiquetas": json.dumps(etiquetas),
-
             "cantidades": json.dumps(cantidades),
-
-            "detalles": json.dumps([
-                vencimientos[periodo]
-                for periodo in periodos
-            ], ensure_ascii=False),
-            "cantidades_proveedores": json.dumps([
-                len(proveedores_por_periodo[periodo])
-                for periodo in periodos
-            ]),
+            "detalles": json.dumps(
+                detalles,
+                ensure_ascii=False
+            ),
+            "cantidades_proveedores": json.dumps(
+                cantidades_proveedores
+            ),
+            "empresas_filtro": empresas_filtro,
+            "empresa_seleccionada": empresa_seleccionada,
+            "meses_disponibles": meses_disponibles,
+            "mes_seleccionado": mes_seleccionado,
         }
     )
-
 
 def consultar(request):
 
@@ -363,8 +382,9 @@ def consultar(request):
         request.GET.get("fecha_fin_hasta", "")
     )
 
-    if fecha_fin_desde or fecha_fin_hasta:
+    modo_busqueda_fecha = request.GET.get("modo_busqueda_fecha") == "1"
 
+    if modo_busqueda_fecha or fecha_fin_desde or fecha_fin_hasta:
         # ----------------------------------------------------
         # 1. MOVIMIENTOS CON OC DENTRO DEL PERÍODO
         # ----------------------------------------------------
@@ -450,6 +470,102 @@ def consultar(request):
                 )
             )
         )
+
+
+        # ----------------------------------------------------
+        # FILTROS EXCLUSIVOS DE PROCESOS A VENCER
+        # ----------------------------------------------------
+
+        empresa_vencimiento_id = request.GET.get(
+            "empresa_vencimiento"
+        )
+
+        empresa_vencimiento_seleccionada = None
+
+
+
+        lineas_competidores = request.GET.get(
+            "lineas_competidores",
+            "no"
+        )
+
+        if empresa_vencimiento_id:
+            try:
+                empresa_vencimiento_seleccionada = (
+                    Empresa.objects.get(
+                        id=int(empresa_vencimiento_id)
+                    )
+                )
+
+                # Movimientos de la empresa seleccionada
+                # dentro del período de vencimiento.
+                registros_empresa = (
+                    registros
+                    .filter(
+                        Q(
+                            cuit_oferente=empresa_vencimiento_seleccionada.cuit
+                        )
+                        |
+                        Q(
+                            cuit_proveedor=empresa_vencimiento_seleccionada.cuit
+                        )
+                    )
+                    .exclude(
+                        Q(numero_proceso__isnull=True) |
+                        Q(numero_proceso="")
+                    )
+                    .exclude(
+                        Q(numero_renglon__isnull=True) |
+                        Q(numero_renglon="")
+                    )
+                )
+
+                if lineas_competidores == "si":
+
+                    # Buscar movimientos de otras empresas
+                    # que coincidan en proceso y renglón.
+                    combinaciones_empresa = (
+                        registros_empresa
+                        .filter(
+                            numero_proceso=OuterRef("numero_proceso"),
+                            numero_renglon=OuterRef("numero_renglon"),
+                        )
+                    )
+
+                    registros = (
+                        RegistroLicitacion.objects
+                        .annotate(
+                            coincide_proceso_renglon=Exists(
+                                combinaciones_empresa
+                            )
+                        )
+                        .filter(
+                            coincide_proceso_renglon=True
+                        )
+                    )
+
+                else:
+                    # NO: mostrar solamente la empresa seleccionada.
+                    registros = registros_empresa
+
+            except (
+                ValueError,
+                TypeError,
+                Empresa.DoesNotExist,
+            ):
+                empresa_vencimiento_seleccionada = None
+
+        numero_proceso_vencimiento = request.GET.get(
+            "numero_proceso_vencimiento",
+            ""
+        ).strip()
+
+        if numero_proceso_vencimiento:
+            registros = registros.filter(
+                numero_proceso__icontains=
+                numero_proceso_vencimiento
+            )
+
 
         # ----------------------------------------------------
         # MODO EXCLUSIVO DE BÚSQUEDA POR FECHA DE FIN
@@ -738,9 +854,114 @@ def consultar(request):
 
 
 
-        # En esta búsqueda no se calculan competidores.
+        # ========================================================
+        # COMPETIDORES POR PROCESO + RENGLÓN
+        # Para la búsqueda por vencimiento.
+        # Buscar en TODOS los lotes.
+        # ========================================================
+
+        competidores_por_clave = {}
+
+        claves_consulta = {
+            (
+                registro.numero_proceso,
+                registro.numero_renglon,
+            )
+            for registro in registros_pagina
+            if registro.numero_proceso and registro.numero_renglon
+        }
+
+        if claves_consulta:
+
+            registros_competidores = (
+                RegistroLicitacion.objects
+                .filter(
+                    numero_proceso__in=[
+                        clave[0] for clave in claves_consulta
+                    ],
+                    numero_renglon__in=[
+                        clave[1] for clave in claves_consulta
+                    ],
+                )
+                .select_related(
+                    "empresa_oferente",
+                    "empresa_proveedor",
+                )
+            )
+
+            for otro in registros_competidores:
+
+                clave = (
+                    otro.numero_proceso,
+                    otro.numero_renglon,
+                )
+
+                if clave not in claves_consulta:
+                    continue
+
+                empresa = (
+                    otro.empresa_oferente
+                    or otro.empresa_proveedor
+                )
+
+                if not empresa:
+                    continue
+
+                if empresa.tipo_destinatario == "empresa":
+                    nombre_competidor = (
+                        empresa.nombre_pila
+                        or empresa.nombre
+                        or ""
+                    )
+                else:
+                    nombre_competidor = empresa.nombre or ""
+
+                if clave not in competidores_por_clave:
+                    competidores_por_clave[clave] = {}
+
+                competidores_por_clave[clave][
+                    empresa.cuit
+                ] = nombre_competidor
+
+
+        # ========================================================
+        # ASIGNAR COMPETIDORES A LOS REGISTROS VISIBLES
+        # ========================================================
+
         for registro in registros_pagina:
-            registro.competidores = ""
+
+            clave = (
+                registro.numero_proceso,
+                registro.numero_renglon,
+            )
+
+            empresas_competidoras = competidores_por_clave.get(
+                clave,
+                {}
+            )
+
+            cuit_actual = None
+
+            if registro.empresa_oferente:
+                cuit_actual = registro.empresa_oferente.cuit
+
+            elif registro.empresa_proveedor:
+                cuit_actual = registro.empresa_proveedor.cuit
+
+            nombres = [
+                nombre
+                for cuit, nombre in empresas_competidoras.items()
+                if cuit != cuit_actual
+            ]
+
+            registro.competidores = " ; ".join(
+                sorted(
+                    (nombre for nombre in nombres if nombre),
+                    key=str.lower
+                )
+            )
+
+
 
         parametros = request.GET.copy()
         parametros.pop("page", None)
@@ -780,6 +1001,13 @@ def consultar(request):
             "fecha_fin_desde": request.GET.get("fecha_fin_desde", ""),
             "fecha_fin_hasta": request.GET.get("fecha_fin_hasta", ""),
             "modo_busqueda_fecha": True,
+
+
+            "empresa_vencimiento_seleccionada": empresa_vencimiento_seleccionada,
+            "empresa_vencimiento_id": empresa_vencimiento_id,
+            "lineas_competidores": lineas_competidores,
+            "numero_proceso_vencimiento": numero_proceso_vencimiento,
+
         }
 
         if (

@@ -7,6 +7,94 @@
     VENCIMIENTOS DE CONTRATOS
 </h2>
 
+<form method="get" id="filtrosGrafico" style="
+    display:flex;
+    align-items:flex-end;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-bottom:18px;
+">
+
+    <div>
+        <label for="filtroMes" style="display:block; margin-bottom:5px;">
+            Mes de vencimiento
+        </label>
+
+        <select
+            name="mes"
+            id="filtroMes"
+            style="padding:7px; min-width:150px;"
+        >
+            <option value="todos"
+                {% if mes_seleccionado == "todos" %}selected{% endif %}>
+                Todos
+            </option>
+
+            {% for mes in meses_disponibles %}
+                <option
+                    value="{{ mes.valor }}"
+                    {% if mes_seleccionado == mes.valor %}selected{% endif %}
+                >
+                    {{ mes.etiqueta }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label for="filtroEmpresaGrafico" style="display:block; margin-bottom:5px;">
+            Empresa
+        </label>
+
+        <select
+            name="empresa_grafico"
+            id="filtroEmpresaGrafico"
+            style="padding:7px; min-width:300px;"
+        >
+            <option value="">Todas las empresas</option>
+
+            {% for empresa in empresas_filtro %}
+                <option
+                    value="{{ empresa.id }}"
+                    {% if empresa_seleccionada == empresa.id|stringformat:"s" %}selected{% endif %}
+                >
+                    {{ empresa.nombre }} — CUIT {{ empresa.cuit }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+
+
+</form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    const formulario = document.getElementById("filtrosGrafico");
+
+    const filtroMes = document.getElementById("filtroMes");
+
+    const filtroEmpresa = document.getElementById(
+        "filtroEmpresaGrafico"
+    );
+
+    if (formulario && filtroMes && filtroEmpresa) {
+
+        filtroMes.addEventListener("change", function() {
+            formulario.submit();
+        });
+
+        filtroEmpresa.addEventListener("change", function() {
+            formulario.submit();
+        });
+
+    }
+
+});
+</script>
+
+
 <style>
 
 
@@ -35,12 +123,7 @@
     box-sizing: border-box;
 }
 
-.panel-detalle {
-    min-width: 0;
-    max-height: 430px;
-    overflow-y: auto;
-    overflow-x: hidden;
-}
+
 
 .tabla-vencimientos {
     width: 100%;
@@ -101,6 +184,16 @@
     background: #f2f6fa;
 }
 
+
+.panel-detalle {
+    min-width: 0;
+    height: 600px;
+    max-height: 600px;
+    overflow-y: auto;
+    overflow-x: auto;
+    margin-top: -110px;
+}
+
 @media (max-width: 900px) {
     .contenedor-principal {
         grid-template-columns: 1fr;
@@ -111,17 +204,21 @@
     }
 
     .panel-detalle {
+        height: 400px;
         max-height: 400px;
+        margin-top: 0;
     }
 }
+
+
 
 #tituloDetalle {
     font-size: 17px;
     font-weight: bold;
-    margin-top: 8px;
-    margin-bottom: 10px;
+    margin-top: 0;
+    margin-bottom: 8px;
+    padding-top: 0;
 }
-
 .tabla-vencimientos th.col-ordenable {
     cursor: pointer;
     user-select: none;

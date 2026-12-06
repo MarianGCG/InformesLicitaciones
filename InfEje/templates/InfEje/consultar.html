@@ -579,7 +579,10 @@
 
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 
-            z-index: 9999;
+
+            background: #fff !important;
+            opacity: 1 !important;
+            z-index: 99999 !important;
 
             display: none;
         }
@@ -683,6 +686,9 @@
 
             box-shadow: 0 2px 8px rgba(0,0,0,.06);
             margin-bottom: 0;
+            min-height: 130px;
+            box-sizing: border-box;            
+        
         }
         .ficha-titulo {
             font-size: 16px;
@@ -1652,6 +1658,209 @@
         height: 38px;
     }
 
+
+/* =========================================================
+   DISTRIBUCIÓN GENERAL: LOTES | FILTROS | BOTONES | NOTAS
+   ========================================================= */
+
+    .filtros {
+        display: grid;
+        grid-template-columns: minmax(900px, 1.35fr) minmax(480px, 1fr);
+        gap: 18px;
+        align-items: center;
+    }
+
+    /* Formulario de filtros */
+    .filtros > form {
+        min-width: 0;
+        width: 100%;
+        margin: 0;
+    }
+
+    /* Grilla interna: conserva las posiciones de los campos */
+    .filtros-layout {
+        display: grid;
+        grid-template-columns: 235px 215px 160px 0px 135px;
+        column-gap: 12px;
+        width: 100%;
+        align-items: center;
+    }
+
+    /* Lotes */
+    .campo-lotes {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    /* Empresa y Estado */
+    .zona-filtros {
+        grid-column: 2 / span 2;
+        grid-row: 1;
+        margin-left: 0;
+        
+    }
+
+    /* Botones, a continuación de los filtros */
+    .zona-botones {
+        grid-column: 5;
+        grid-row: 1;
+        width: 135px;
+        padding-top: 0;
+        display: block;
+        position: relative;
+    }
+
+    .zona-botones .botones-filtros-superior {
+        position: static;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        width: 135px;
+    }
+
+    .zona-botones .botones-filtros-superior .boton-pdf {
+        width: 135px !important;
+        min-width: 135px !important;
+        max-width: 135px !important;
+        height: 38px;
+        box-sizing: border-box;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* Novedades y Comentarios a la derecha */
+    .filtros > .ficha-notas {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 12px;
+        width: 100%;
+        margin: 0;
+        align-items: start;
+    }
+
+    .ficha-novedades,
+    .ficha-comentarios {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .ficha-novedades textarea,
+    .ficha-comentarios textarea {
+        width: 100%;
+        height: 90px;
+        min-height: 90px;
+        box-sizing: border-box;
+    }
+
+    /* Pantallas pequeñas */
+    @media (max-width: 1400px) {
+        .filtros {
+            grid-template-columns: 1fr;
+        }
+
+        .filtros > .ficha-notas {
+            margin-top: 15px;
+        }
+    }
+    /* Subir los campos Empresa, Estado, Orden de Compra y Proceso */
+    .filtros-layout {
+        align-items: start !important;
+    }
+
+    .zona-filtros {
+        align-self: start !important;
+        margin-top: -75 !important;
+        padding-top: 0 !important;
+    }
+
+    /* Subir el bloque completo de filtros */
+
+    .zona-filtros {
+        transform: translateY(-82px) !important;
+    }
+
+    .zona-botones {
+        transform: translateY(70px) !important;
+    }
+
+    /* Separar Empresa del bloque de Lotes */
+    .zona-filtros {
+        margin-left: 30px !important;
+    }
+    .ficha-novedades {
+        transform: translate(-60px, -32px) !important;
+    }
+    .ficha-comentarios {
+        transform: translate(-60px, -22px) !important;
+    }
+    /* Subir el conjunto de filtros y botones */
+    .filtros > form {
+        transform: translateY(-10px);
+    }
+
+    /* Reducir la altura total del marco */
+    .filtros {
+        height: 190px !important;
+        min-height: 190px !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+    }
+
+    /* Altura fija del frame Información del proveedor */
+    .ficha-empresa {
+        height: 130px !important;
+        min-height: 130px !important;
+        max-height: 130px !important;
+        box-sizing: border-box !important;
+    }
+    /* Subir los campos dentro del frame del proveedor */
+    .ficha-datos {
+        transform: translateY(-26px);
+    }
+
+
+
+    /* El desplegable de empresas debe quedar por encima del frame */
+    .filtros {
+        position: relative !important;
+        z-index: 100 !important;
+        overflow: visible !important;
+    }
+
+    .zona-filtros {
+        position: relative !important;
+        z-index: 101 !important;
+    }
+
+    .empresa-autocomplete {
+        position: relative !important;
+        z-index: 102 !important;
+    }
+
+    .empresa-resultados {
+        background-color: #ffffff !important;
+        opacity: 1 !important;
+        z-index: 103 !important;
+    }
+
+    .ficha-empresa {
+        position: relative !important;
+        z-index: 1 !important;
+    }
+    /* Títulos de pestañas */
+    .vista-tab {
+        color: #000000 !important;
+        font-weight: 700 !important;
+    }
+
+    .vista-tab.activa {
+        color: #000000 !important;
+        font-weight: 700 !important;
+    }
+
+
+
     </style>
 </head>
 
@@ -1760,10 +1969,6 @@
 
     <div class="filtros">
 
-
-        <form id="buscarFechasForm" method="get">
-            <input type="hidden" name="modo_busqueda_fecha" value="1">
-        </form>
 
         <form id="formularioFiltros" method="get">
 
@@ -2136,145 +2341,12 @@
 
 
 
-                <!-- FECHAS DE FIN -->
-                <div class="zona-botonesF">
-
-                    <div class="grupo-fechas-fin">
-
-                        <div class="campo campo-fecha-fin">
-                            <label>Fecha de fin desde</label>
-                            <input
-                                type="date"
-                                name="fecha_fin_desde"
-                                form="buscarFechasForm"
-                                value="{{ fecha_fin_desde }}"
-                            >
-                        </div>
-
-                        <div class="campo campo-fecha-fin">
-                            <label>Fecha de fin hasta</label>
-                            <input
-                                type="date"
-                                name="fecha_fin_hasta"
-                                form="buscarFechasForm"
-                                value="{{ fecha_fin_hasta }}"
-                            >
-                        </div>
-
-
-
-                        <button
-                            type="submit"
-                            form="buscarFechasForm"
-                            class="boton"
-                            style="background:#198754;"
-                        >
-                            BUSCAR por VENCIMIENTO
-                        </button>
-
-                    </div>
-
-
-
-                </div>
                
             </div>
 
         </form>
 
-    </div>
-
-    {% if empresa_seleccionada %}
-
-        <form
-            method="post"
-            action="{% url 'guardar_ficha_empresa' empresa_seleccionada.id %}"
-        >
-
-            {% csrf_token %}
-
-            <div class="ficha-empresa">
-
-                <div class="ficha-cabecera">
-
-                    <div class="ficha-titulo">
-                        INFORMACIÓN DEL PROVEEDOR
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="boton boton-buscar"
-                    >
-                        GUARDAR
-                    </button>
-
-                </div>
-
-                <div class="ficha-datos">
-
-                <div class="dato-principal">
-                    <strong>Empresa</strong>
-
-                    <span>
-                        {{ empresa_seleccionada.nombre }}
-                    </span>
-                </div>
-
-
-                <div class="dato-principal">
-                    <strong>CUIT</strong>
-
-                    <span>
-                        {{ empresa_seleccionada.cuit }}
-                    </span>
-                </div>
-
-                    <div>
-                        <strong>Teléfono</strong>
-
-                        <input
-                            type="text"
-                            name="telefono"
-                            value="{{ empresa_seleccionada.telefono|default:'' }}"
-                            placeholder="Teléfono"
-                        >
-                    </div>
-
-                    <div>
-                        <strong>Email 1</strong>
-
-                        <input
-                            type="email"
-                            name="email"
-                            value="{{ empresa_seleccionada.email|default:'' }}"
-                            placeholder="Email 1"
-                        >
-                    </div>
-
-                    <div>
-                        <strong>Email 2</strong>
-
-                        <input
-                            type="email"
-                            name="email_2"
-                            value="{{ empresa_seleccionada.email_2|default:'' }}"
-                            placeholder="Email 2"
-                        >
-                    </div>
-
-                    <div>
-                        <strong>Email 3</strong>
-
-                        <input
-                            type="email"
-                            name="email_3"
-                            value="{{ empresa_seleccionada.email_3|default:'' }}"
-                            placeholder="Email 3"
-                        >
-                    </div>
-
-                </div>
-
+        {% if empresa_seleccionada %}
                 <div class="ficha-notas">
 
                     <div class="ficha-novedades">
@@ -2295,6 +2367,7 @@
 
 
                             <select id="eventoNovedades"
+                                    form="formFichaEmpresa"
                                     class="form-select form-select-sm"
                                     style="width: 260px;">
 
@@ -2324,7 +2397,9 @@
                         <textarea
                             name="novedades"
                             id="id_novedades"
+                            form="formFichaEmpresa"
                             rows="5"
+                            style="height: 90px; min-height: 90px;"
                             placeholder="Novedades y seguimiento comercial..."
                         >{{ empresa_seleccionada.novedades|default:"" }}</textarea>
 
@@ -2342,6 +2417,7 @@
                         <textarea
                             name="comentarios"
                             id="id_comentarios"
+                            form="formFichaEmpresa"
                             rows="5"
                             placeholder="Información sobre el proveedor..."
                         >{{ empresa_seleccionada.comentarios|default:"" }}</textarea>
@@ -2350,11 +2426,104 @@
 
                 </div>
 
+        {% endif %}
+
+
+
+        
+    </div>
+
+
+    <div class="ficha-empresa">
+
+        <div class="ficha-cabecera">
+
+            <div class="ficha-titulo">
+                INFORMACIÓN DEL PROVEEDOR
             </div>
 
-        </form>
+            {% if empresa_seleccionada %}
+                <button
+                    type="submit"
+                    form="formFichaEmpresa"
+                    class="boton boton-buscar"
+                >
+                    GUARDAR
+                </button>
+            {% endif %}
 
-    {% endif %}
+        </div>
+
+        {% if empresa_seleccionada %}
+
+            <form
+                id="formFichaEmpresa"
+                method="post"
+                action="{% url 'guardar_ficha_empresa' empresa_seleccionada.id %}"
+            >
+
+                {% csrf_token %}
+
+                <div class="ficha-datos">
+
+                    <div class="dato-principal">
+                        <strong>Empresa</strong>
+                        <span>{{ empresa_seleccionada.nombre }}</span>
+                    </div>
+
+                    <div class="dato-principal">
+                        <strong>CUIT</strong>
+                        <span>{{ empresa_seleccionada.cuit }}</span>
+                    </div>
+
+                    <div>
+                        <strong>Teléfono</strong>
+                        <input
+                            type="text"
+                            name="telefono"
+                            value="{{ empresa_seleccionada.telefono|default:'' }}"
+                            placeholder="Teléfono"
+                        >
+                    </div>
+
+                    <div>
+                        <strong>Email 1</strong>
+                        <input
+                            type="email"
+                            name="email"
+                            value="{{ empresa_seleccionada.email|default:'' }}"
+                            placeholder="Email 1"
+                        >
+                    </div>
+
+                    <div>
+                        <strong>Email 2</strong>
+                        <input
+                            type="email"
+                            name="email_2"
+                            value="{{ empresa_seleccionada.email_2|default:'' }}"
+                            placeholder="Email 2"
+                        >
+                    </div>
+
+                    <div>
+                        <strong>Email 3</strong>
+                        <input
+                            type="email"
+                            name="email_3"
+                            value="{{ empresa_seleccionada.email_3|default:'' }}"
+                            placeholder="Email 3"
+                        >
+                    </div>
+
+                </div>
+
+            </form>
+
+        {% endif %}
+
+    </div>
+
 
 
     <div class="vistas-tabs">
@@ -2365,6 +2534,10 @@
 
         <button type="button" class="vista-tab" data-vista="totales">
             TOTALES POR EMPRESA
+        </button>
+
+        <button type="button" class="vista-tab" data-vista="procesos-vencer">
+            PROCESOS A VENCER
         </button>
 
         <button type="button" class="vista-tab" data-vista="vencimientos">
@@ -2378,6 +2551,138 @@
         ================================================== -->
 
     </div>
+
+    <!-- ================================================= -->
+    <!-- PESTAÑA: PROCESOS A VENCER -->
+    <!-- ================================================= -->
+
+    <div id="vista-procesos-vencer" class="vista-panel">
+
+        <form
+            id="buscarFechasForm"
+            method="get"
+            action="{% url 'consultar' %}"
+        >
+                    <input type="hidden" name="modo_busqueda_fecha" value="1">
+
+            <div style="
+                display:flex;
+                align-items:flex-end;
+                gap:15px;
+                flex-wrap:wrap;
+                margin:15px 0;
+            ">
+
+                <div class="campo" style="min-width:320px;">
+                    <label>Empresa</label>
+
+                    <select name="empresa_vencimiento">
+                        <option value="">Todas las empresas</option>
+
+                        {% for empresa in empresas %}
+                            <option
+                                value="{{ empresa.id }}"
+                                {% if empresa_vencimiento_id == empresa.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ empresa.nombre }} — CUIT {{ empresa.cuit }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Líneas competidores</label>
+
+                    <select name="lineas_competidores">
+                        <option
+                            value="no"
+                            {% if lineas_competidores != "si" %}selected{% endif %}
+                        >
+                            NO
+                        </option>
+
+                        <option
+                            value="si"
+                            {% if lineas_competidores == "si" %}selected{% endif %}
+                        >
+                            SÍ
+                        </option>
+                    </select>
+                </div>
+
+
+                <div class="campo">
+                    <label>Número de proceso</label>
+                    <input
+                        type="text"
+                        name="numero_proceso_vencimiento"
+                        placeholder="Buscar proceso..."
+                        value="{{ numero_proceso_vencimiento|default:'' }}"
+                    >
+                </div>
+
+                <div class="campo campo-fecha-fin">
+                    <label>Fecha de fin desde</label>
+                    <input
+                        type="date"
+                        name="fecha_fin_desde"
+                        value="{{ fecha_fin_desde }}"
+                    >
+                </div>
+
+                <div class="campo campo-fecha-fin">
+                    <label>Fecha de fin hasta</label>
+                    <input
+                        type="date"
+                        name="fecha_fin_hasta"
+                        value="{{ fecha_fin_hasta }}"
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    class="boton"
+                    style="background:#198754;"
+                >
+                    BUSCAR por VENCIMIENTO
+                </button>
+
+
+
+                <button
+                    type="button"
+                    id="btnWordMailGeneral"
+                    class="boton"
+                    disabled
+                    title="La generación se implementará mañana"
+                    style="background:#6B8EAD; opacity:0.65;"
+                >
+                    WORD / Mail General
+                </button>
+
+                <button
+                    type="button"
+                    id="btnWordMailEmpresa"
+                    class="boton"
+                    disabled
+                    title="La generación se implementará mañana"
+                    style="background:#477B65; opacity:0.65;"
+                >
+                    WORD / Mail x Empresa
+                </button>
+
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+
+
 
     <div id="vista-resultados" class="vista-panel activa">
 
@@ -2563,7 +2868,41 @@
 
     </div>  <!-- Cierra #vista-resultados -->
 
+    {% if modo_busqueda_fecha %}
+    <script>
+        // En una búsqueda por vencimiento, trasladar la tabla
+        // al panel PROCESOS A VENCER sin duplicar elementos.
+        const resultadosVencimiento = document.querySelector(
+            "#vista-resultados > .resultados"
+        );
+
+        const panelVencimiento = document.getElementById(
+            "vista-procesos-vencer"
+        );
+
+        if (resultadosVencimiento && panelVencimiento) {
+            panelVencimiento.appendChild(resultadosVencimiento);
+
+            document.querySelectorAll(".vista-tab").forEach(function(boton) {
+                boton.classList.toggle(
+                    "activa",
+                    boton.dataset.vista === "procesos-vencer"
+                );
+            });
+
+            document.querySelectorAll(".vista-panel").forEach(function(panel) {
+                panel.classList.toggle(
+                    "activa",
+                    panel.id === "vista-procesos-vencer"
+                );
+            });
+        }
+    </script>
+    {% endif %}
+
         <div id="vista-totales"
+
+
             class="vista-panel"
             data-url="{% url 'totales_por_empresa' %}">
 
@@ -2580,12 +2919,12 @@
 
         <div id="vista-vencimientos" class="vista-panel">
 
+
             <iframe
-                src="{% url 'grafico_vencimientos' %}{% if empresa_seleccionada %}?empresa={{ empresa_seleccionada.id }}{% endif %}"
-                style="width:100%; height:850px; border:none; background:white;"
+                src="{% url 'grafico_vencimientos' %}"
+                style="width:100%; height:600px; border:none; background:white;"
                 title="Gráfico de vencimientos"
             ></iframe>
-
         </div> <!-- Cierra #vista-vencimientos -->
 
 
@@ -3092,13 +3431,10 @@
     document.querySelectorAll("td.proceso").forEach(
         function (celda) {
 
-            celda.title =
-                "Doble clic para buscar este proceso";
+            celda.title = "Doble clic para buscar este proceso";
 
             celda.addEventListener("dblclick", function (evento) {
 
-                // Evitar que el navegador seleccione solamente
-                // una parte del texto con el doble clic.
                 evento.preventDefault();
 
                 const seleccion = window.getSelection();
@@ -3106,37 +3442,45 @@
                     seleccion.removeAllRanges();
                 }
 
-                // Tomar TODO el contenido de la celda.
-                const numeroProceso =
-                    celda.textContent.trim();
+                const numeroProceso = celda.textContent.trim();
 
                 if (!numeroProceso || numeroProceso === "-") {
                     return;
                 }
 
-                const filtroProceso =
-                    document.querySelector('input[name="proceso"]');
+                // Si la tabla está en PROCESOS A VENCER
+                if (celda.closest("#vista-procesos-vencer")) {
 
-                if (!filtroProceso) {
+                    const filtroVencimiento = document.querySelector(
+                        '#buscarFechasForm input[name="numero_proceso_vencimiento"]'
+                    );
+
+                    const formularioVencimiento = document.getElementById(
+                        "buscarFechasForm"
+                    );
+
+                    if (filtroVencimiento && formularioVencimiento) {
+                        filtroVencimiento.value = numeroProceso;
+                        formularioVencimiento.submit();
+                    }
+
                     return;
                 }
 
-                // Copiar el proceso completo al filtro.
-                filtroProceso.value = numeroProceso;
+                // Si está en RESULTADOS, conserva el comportamiento actual
+                const filtroProceso = document.querySelector(
+                    '#formularioFiltros input[name="proceso"]'
+                );
 
-                // Buscar automáticamente.
-                const formulario =
-                    document.getElementById("formularioFiltros")
+                const formulario = document.getElementById("formularioFiltros");
 
-
-                if (formulario) {
+                if (filtroProceso && formulario) {
+                    filtroProceso.value = numeroProceso;
                     formulario.submit();
                 }
             });
         }
     );
-
-
     // =========================================================
     // BORRAR NUMERO DE PROCESO -> BUSCAR AUTOMATICAMENTE
     // =========================================================
@@ -3171,29 +3515,43 @@
     // Funciona también con tablas cargadas dinámicamente
     // =========================================================
 
-    document.addEventListener("dblclick", function (evento) {
+    document.addEventListener("dblclick", function(evento) {
 
         const celda = evento.target.closest("td.empresa");
-        if (!celda) {
-            return;
-        }
+        if (!celda) return;
 
         evento.preventDefault();
 
         const nombreEmpresa = celda.textContent.trim();
 
-        if (!nombreEmpresa || nombreEmpresa === "-") {
+        if (!nombreEmpresa || nombreEmpresa === "-") return;
+
+        const empresa = empresas.find(function(e) {
+            return e.nombre.trim().toLowerCase() === nombreEmpresa.toLowerCase();
+        });
+
+        // Si la tabla está en PROCESOS A VENCER
+        if (celda.closest("#vista-procesos-vencer")) {
+
+            const selectorEmpresa = document.querySelector(
+                '#buscarFechasForm select[name="empresa_vencimiento"]'
+            );
+
+            const formularioVencimiento = document.getElementById(
+                "buscarFechasForm"
+            );
+
+            if (empresa && selectorEmpresa && formularioVencimiento) {
+                selectorEmpresa.value = empresa.id;
+                formularioVencimiento.submit();
+            }
+
             return;
         }
 
-        const empresa = empresas.find(function (e) {
-            return e.nombre.trim().toLowerCase() ===
-                nombreEmpresa.toLowerCase();
-        });
-
+        // Si está en RESULTADOS, conserva el comportamiento actual
         if (empresa) {
-            inputEmpresa.value =
-                `${empresa.nombre} — CUIT ${empresa.cuit}`;
+            inputEmpresa.value = `${empresa.nombre} — CUIT ${empresa.cuit}`;
             empresaId.value = empresa.id;
         } else {
             inputEmpresa.value = nombreEmpresa;
@@ -3203,16 +3561,12 @@
         empresaResultados.innerHTML = "";
         empresaResultados.style.display = "none";
 
-        const formulario = 
-            document.getElementById("formularioFiltros")
-
+        const formulario = document.getElementById("formularioFiltros");
 
         if (formulario) {
             formulario.submit();
         }
-
     });
-
 
     // =========================================================
     // EMPRESA YA SELECCIONADA
@@ -4346,6 +4700,36 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
         boton.addEventListener("click", function () {
 
             const vista = boton.dataset.vista;
+
+            // Búsqueda automática al entrar en PROCESOS A VENCER
+            if (vista === "procesos-vencer") {
+
+                const formulario = document.getElementById(
+                    "buscarFechasForm"
+                );
+
+                if (formulario) {
+
+                    const fechaDesde = formulario.querySelector(
+                        '[name="fecha_fin_desde"]'
+                    );
+
+                    const fechaHasta = formulario.querySelector(
+                        '[name="fecha_fin_hasta"]'
+                    );
+
+                    if (
+                        fechaDesde &&
+                        fechaHasta &&
+                        fechaDesde.value &&
+                        fechaHasta.value
+                    ) {
+                        formulario.requestSubmit();
+                    }
+                }
+            }
+
+
 
             botonesVistas.forEach(function (otro) {
                 otro.classList.remove("activa");
@@ -5698,7 +6082,7 @@ document.getElementById("eventoNovedades")
         if (!evento) return;
 
         const campo = document.getElementById("id_novedades");
-        const formulario = campo?.closest("form");
+        const formulario = document.getElementById("formFichaEmpresa");
 
         if (!campo || !formulario) {
             alert("No se encontró el formulario para guardar la ficha.");
@@ -5750,10 +6134,64 @@ document.getElementById("eventoNovedades")
 
 const campoNovedades = document.getElementById("id_novedades");
 
-const formularioFicha = campoNovedades
-    ? campoNovedades.closest("form")
-    : null;
 
+const formularioFicha = document.getElementById("formFichaEmpresa");
+
+// Guardar la ficha sin recargar ni reiniciar la pantalla
+if (formularioFicha) {
+
+    formularioFicha.addEventListener("submit", async function(evento) {
+
+        evento.preventDefault();
+
+        const botonGuardar = formularioFicha.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (botonGuardar) {
+            botonGuardar.disabled = true;
+            botonGuardar.textContent = "GUARDANDO...";
+        }
+
+        try {
+
+            const respuesta = await fetch(formularioFicha.action, {
+                method: "POST",
+                body: new FormData(formularioFicha),
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            const data = await respuesta.json();
+
+            if (!respuesta.ok || !data.ok) {
+                throw new Error(data.error || "No se pudo guardar la ficha.");
+            }
+
+            if (botonGuardar) {
+                botonGuardar.textContent = "GUARDADO ✓";
+            }
+
+        } catch (error) {
+
+            alert(error.message);
+
+            if (botonGuardar) {
+                botonGuardar.textContent = "GUARDAR";
+            }
+
+        } finally {
+
+            if (botonGuardar) {
+                botonGuardar.disabled = false;
+            }
+
+        }
+
+    });
+
+}
 
 ["id_novedades", "id_comentarios"].forEach(function (id) {
     const campo = document.getElementById(id);
@@ -6046,8 +6484,94 @@ document.addEventListener("DOMContentLoaded", function () {
 
 </script>
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const fechaDesde = document.querySelector(
+        '#buscarFechasForm input[name="fecha_fin_desde"]'
+    );
+
+    const fechaHasta = document.querySelector(
+        '#buscarFechasForm input[name="fecha_fin_hasta"]'
+    );
+
+    if (!fechaDesde || !fechaHasta) return;
+
+    const hoy = new Date();
+
+    const primerDia = new Date(
+        hoy.getFullYear(),
+        hoy.getMonth() + 1,
+        1
+    );
+
+    const ultimoDia = new Date(
+        hoy.getFullYear(),
+        hoy.getMonth() + 2,
+        0
+    );
+
+    function formatoFecha(fecha) {
+        const anio = fecha.getFullYear();
+        const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+        const dia = String(fecha.getDate()).padStart(2, "0");
+
+        return `${anio}-${mes}-${dia}`;
+    }
+
+    if (!fechaDesde.value) {
+        fechaDesde.value = formatoFecha(primerDia);
+    }
+
+    if (!fechaHasta.value) {
+        fechaHasta.value = formatoFecha(ultimoDia);
+    }
+
+});
+</script>
 
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const formulario = document.getElementById("buscarFechasForm");
+
+    if (!formulario) return;
+
+    const empresa = formulario.querySelector(
+        '[name="empresa_vencimiento"]'
+    );
+
+    const competidores = formulario.querySelector(
+        '[name="lineas_competidores"]'
+    );
+
+    const fechaDesde = formulario.querySelector(
+        '[name="fecha_fin_desde"]'
+    );
+
+    const fechaHasta = formulario.querySelector(
+        '[name="fecha_fin_hasta"]'
+    );
+
+    function buscarAutomaticamente() {
+
+        if (
+            fechaDesde.value &&
+            fechaHasta.value
+        ) {
+            formulario.requestSubmit();
+        }
+    }
+
+    empresa.addEventListener("change", buscarAutomaticamente);
+    competidores.addEventListener("change", buscarAutomaticamente);
+    fechaDesde.addEventListener("change", buscarAutomaticamente);
+    fechaHasta.addEventListener("change", buscarAutomaticamente);
+
+});
+
+</script>
 
 </body>
 
