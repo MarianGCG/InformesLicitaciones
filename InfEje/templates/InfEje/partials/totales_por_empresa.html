@@ -78,6 +78,58 @@
         .selector-anios-opciones { font-family: Arial, sans-serif; }
     </style>
 
+    <style>
+        /* Más espacio para los importes anuales y sus encabezados */
+        .tabla-contenedor {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .totales-tabla {
+            width: max-content !important;
+            min-width: max-content !important;
+            table-layout: fixed !important;
+            border-collapse: collapse;
+        }
+
+        /* Cada columna anual queda forzada a 210 px.
+           !important evita que la regla general de tablas la achique. */
+        .totales-tabla th.inicio-anio,
+        .totales-tabla th.fin-anio,
+        .totales-tabla td.inicio-anio,
+        .totales-tabla td.fin-anio {
+            width: 250px !important;
+            min-width: 250px !important;
+            max-width: none !important;
+            box-sizing: border-box !important;
+            white-space: nowrap !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+        }
+
+        .totales-tabla th.numero,
+        .totales-tabla td.numero {
+            white-space: nowrap !important;
+        }
+
+        .totales-tabla td.inicio-anio,
+        .totales-tabla td.fin-anio {
+            text-align: right !important;
+        }
+
+        /* Evita que los importes de la fila TOTAL invadan la columna siguiente. */
+        .totales-tabla tr.total-final td.inicio-anio strong.formato-importe,
+        .totales-tabla tr.total-final td.fin-anio strong.formato-importe {
+            display: block !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            text-align: right !important;
+            white-space: nowrap !important;
+            font-size: 13px !important;
+            line-height: 1.25 !important;
+        }
+    </style>
+
     <!-- TABLA DE TOTALES -->
     <div class="tabla-contenedor">
 
@@ -95,7 +147,7 @@
                     </th>
 
                     <th rowspan="2" class="col-renglones encabezado-ordenable" data-tipo-orden="numero">
-                        Procesos<br>Renglones
+                        Procesos<br>Ítems
                     </th>
 
                     <!-- GRUPOS ANUALES -->
@@ -175,7 +227,7 @@
                                 data-indice="{{ forloop.counter0 }}"
                             >
                                 <strong class="formato-importe">
-                                    {{ anual.licitado|floatformat:2 }}
+                                    u$s {{ anual.licitado|floatformat:"2g" }}
                                 </strong>
                             </td>
 
@@ -184,7 +236,7 @@
                                 data-indice="{{ forloop.counter0 }}"
                             >
                                 <strong class="formato-importe">
-                                    {{ anual.oc|floatformat:2 }}
+                                    u$s {{ anual.oc|floatformat:"2g" }}
                                 </strong>
                             </td>
 
@@ -235,7 +287,7 @@
                                 data-indice="{{ forloop.counter0 }}"
                             >
                                 <span class="formato-importe">
-                                    {{ anual.licitado|floatformat:2 }}
+                                    {{ anual.licitado|floatformat:"2g" }}
                                 </span>
                             </td>
 
@@ -244,7 +296,7 @@
                                 data-indice="{{ forloop.counter0 }}"
                             >
                                 <span class="formato-importe">
-                                    {{ anual.oc|floatformat:2 }}
+                                    {{ anual.oc|floatformat:"2g" }}
                                 </span>
                             </td>
 

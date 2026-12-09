@@ -2074,6 +2074,50 @@
             border-top-width: 3px !important;
         }
     </style>
+
+<style>
+/* Ajuste moderado de anchos para la tabla de Totales por Empresa. */
+#vista-totales .tabla-contenedor {
+    width: fit-content !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+}
+
+#vista-totales table.totales-tabla {
+    width: max-content !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+}
+
+/* 155 px por columna anual: espacio suficiente sin estirar de más la tabla. */
+#vista-totales table.totales-tabla thead tr:nth-child(2) th,
+#vista-totales table.totales-tabla tbody td:nth-child(n+5) {
+    width: 155px !important;
+    min-width: 155px !important;
+    max-width: 155px !important;
+    box-sizing: border-box !important;
+    padding: 6px 8px !important;
+    white-space: nowrap !important;
+}
+
+#vista-totales table.totales-tabla thead tr:first-child th[colspan="2"] {
+    width: 310px !important;
+    min-width: 310px !important;
+    max-width: 310px !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+}
+
+#vista-totales table.totales-tabla tbody td:nth-child(n+5) .formato-importe {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+</style>
+
 </head>
 
 <body>
@@ -2904,8 +2948,8 @@
                 </div>
 
                 <div style="display:flex; align-items:center; gap:18px; white-space:nowrap;">
-                    <strong>Total licitaciones: {{ total_ofertas_resultados|floatformat:"2g" }}</strong>
-                    <strong>Total O/C: {{ total_oc_resultados|floatformat:"2g" }}</strong>
+                    <strong>Total licitaciones: u$s {{ total_ofertas_resultados|floatformat:"2g" }}</strong>
+                    <strong>Total O/C: u$s {{ total_oc_resultados|floatformat:"2g" }}</strong>
                 </div>
 
             {% else %}
@@ -2973,7 +3017,7 @@
                         <th>Proceso</th>
 
                         <th>
-                            R
+                            It
 
                             <button
                                 type="button"
@@ -6103,6 +6147,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 titulo === "t/oferta" ||
                 titulo === "t/cpra" ||
 
+                titulo === "it" ||
+                titulo === "ítem" ||
+                titulo === "item" ||
                 titulo === "r" ||
                 titulo.includes("renglón")
             ) {
@@ -6266,6 +6313,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (
                     titulo.includes("oferta") ||
                     titulo.includes("cpra") ||
+                    titulo === "it" ||
+                    titulo === "ítem" ||
+                    titulo === "item" ||
                     titulo === "r" ||
                     titulo.includes("renglón")
                 ) {
