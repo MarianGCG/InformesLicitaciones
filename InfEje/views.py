@@ -21,6 +21,11 @@ from django.db import transaction
 from django.utils.dateparse import parse_date
 import json
 import base64
+
+import logging
+
+logger = logging.getLogger(__name__)
+
 from io import BytesIO
 from django.db.models.functions import Coalesce, Cast, Lower
 
@@ -368,6 +373,25 @@ def grafico_vencimientos(request):
 
 @require_POST
 def exportar_word_vencimientos_empresa(request):
+    try:
+        return _exportar_word_vencimientos_empresa(request)
+    except Exception:
+        logger.exception(
+            "ERROR AL GENERAR WORD DE VENCIMIENTOS"
+        )
+        return JsonResponse(
+            {
+                "ok": False,
+                "error": "Error interno al generar el Word. Revisar logs."
+            },
+            status=500
+        )
+
+
+def _exportar_word_vencimientos_empresa(request):
+
+
+    
     """
     Genera un Word individual para una empresa que aparece
     como proveedor/oferente en el gráfico de vencimientos.
