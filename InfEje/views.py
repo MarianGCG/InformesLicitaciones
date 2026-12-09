@@ -514,8 +514,9 @@ def exportar_word_vencimientos_empresa(request):
         )
     )
 
+    hoy = datetime.now().date()
     def fecha_del_nombre_lote_word(nombre_lote):
-        match = re.search(r"(\\d{4}-\\d{2}-\\d{2})", nombre_lote or "")
+        match = re.search(r"(\d{4}-\d{2}-\d{2})", nombre_lote or "")
         if not match:
             return None
         try:
