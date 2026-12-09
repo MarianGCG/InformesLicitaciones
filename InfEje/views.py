@@ -913,22 +913,18 @@ def _exportar_word_vencimientos_empresa(request):
         run.bold = True
 
     tabla_competidores = documento.add_table(
-        rows=1, cols=5
+        rows=1, cols=6
     )
     tabla_competidores.style = "Table Grid"
     tabla_competidores.alignment = WD_TABLE_ALIGNMENT.LEFT
     tabla_competidores.autofit = False
 
-    # Anchos definitivos de las cinco columnas (pulgadas).
-    # Se fijan también en el XML de Word: asignar solamente .width
-    # no siempre alcanza, porque Word puede redistribuir las columnas.
-    anchos_competidores = [1.75, 1.15, 1.25, 0.35, 0.85]
+    # Anchos definitivos de las seis columnas (pulgadas).
+    anchos_competidores = [2.50, 1.60, 1.10, 1.15, 0.30, 0.65]
 
     propiedades_tabla = tabla_competidores._tbl.tblPr
 
-    # Fijar el ancho TOTAL de la tabla (5.35 pulgadas).
-    # Si tblW queda en auto/100%, Word estira las columnas para ocupar
-    # todo el ancho útil de la página aunque cada columna tenga width.
+    # Fijar el ancho total para evitar que Word redistribuya las columnas.
     ancho_total_competidores = sum(anchos_competidores)
     ancho_tabla_xml = propiedades_tabla.find(qn("w:tblW"))
     if ancho_tabla_xml is None:
@@ -975,7 +971,8 @@ def _exportar_word_vencimientos_empresa(request):
 
     titulos_competidores = [
         "Comprador",
-        "Adjudicado?",
+        "Licitó",
+        "Adjudicado",
         "Proceso",
         "Renglón",
         "Fecha fin contrato",
@@ -990,6 +987,7 @@ def _exportar_word_vencimientos_empresa(request):
         celdas = tabla_competidores.add_row().cells
         valores = [
             registro.get("comprador", ""),
+            str(registro.get("proveedor", "") or "")[:16],
             registro.get("adjudicado", ""),
             registro.get("proceso", ""),
             registro.get("renglon", ""),
@@ -1023,7 +1021,7 @@ def _exportar_word_vencimientos_empresa(request):
 
     if not competidores:
         fila_sin_datos = tabla_competidores.add_row().cells
-        fila_sin_datos[0].merge(fila_sin_datos[4]).text = (
+        fila_sin_datos[0].merge(fila_sin_datos[5]).text = (
             "No hay competidores para los procesos incluidos en el gráfico."
         )
 

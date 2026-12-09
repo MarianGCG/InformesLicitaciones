@@ -2041,12 +2041,38 @@
         box-sizing: border-box !important;
     }
 
+
+
     #vista-procesos-vencer #buscarFechasForm > div > .campo:first-child > label {
         font-family: Arial, sans-serif !important;
-        font-size: 14px !important;
-        font-weight: 400 !important;
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        color: #121315 !important;
     }
 
+    </style>
+
+    <style>
+        /* Tipografía y dimensiones idénticas para todas las pestañas */
+        .vistas-tabs .vista-tab,
+        .vistas-tabs .vista-tab.activa {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-sizing: border-box !important;
+            height: 30px !important;
+            padding: 0 18px !important;
+            font-family: Arial, sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            line-height: 1 !important;
+            letter-spacing: 0 !important;
+            text-transform: uppercase !important;
+        }
+
+        .vistas-tabs .vista-tab.activa {
+            border-top-width: 3px !important;
+        }
     </style>
 </head>
 
@@ -2736,11 +2762,7 @@
             GRÁFICO VENCIMIENTOS
         </button>
 
-        <!-- =================================================
-        <button type="button" class="vista-tab" data-vista="seguimiento">
-            GRÁFICO SEGUIMIENTO
-        </button>
-        ================================================== -->
+
 
     </div>
 
@@ -5000,6 +5022,8 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
 
                 const panel = document.getElementById("vista-totales");
                 const contenido = document.getElementById("totales-contenido");
+                // No mostrar el panel vacío mientras se calcula por primera vez.
+                panel.classList.add("cargando");
 
                 const url = new URL(panel.dataset.url, window.location.origin);
                 const parametros = new URLSearchParams(window.location.search);
@@ -5011,7 +5035,7 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
 
                 url.search = parametros.toString();
 
-                contenido.innerHTML = "Calculando totales por empresa...";
+                contenido.innerHTML = "";
 
                 fetch(url)
                     .then(function (respuesta) {
@@ -5023,6 +5047,7 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
                     .then(function (html) {
 
                         contenido.innerHTML = html;
+                        panel.classList.remove("cargando");
 
                         // Registrar el filtro con el que se solicitó esta tabla.
                         contenido.dataset.empresaAplicada =
@@ -5067,6 +5092,7 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
 
                         contenido.innerHTML =
                             '<div class="sin-resultados">No se pudieron cargar los totales. Volvé a intentar.</div>';
+                        panel.classList.remove("cargando");
 
                         console.error(error);
                     });
@@ -6569,7 +6595,7 @@ document.addEventListener("change", function (event) {
     }
 
     url.search = parametros.toString();
-    contenido.innerHTML = "Calculando totales por empresa...";
+    // Mantener visible la tabla actual mientras llega el nuevo filtro.
 
     fetch(url)
         .then(function (respuesta) {
@@ -7129,6 +7155,54 @@ document.addEventListener("DOMContentLoaded", function () {
 }
 </style>
 
+
+
+<style>
+/* Titulares de las tres pestañas: tipografía, tamaño y peso unificados. */
+#vista-procesos-vencer > h2,
+#vista-totales .titulo-resultados h2 {
+    font-family: Arial, sans-serif !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    color: #212529 !important;
+    margin: 0 0 15px !important;
+}
+</style>
+
+
+<style>
+/* Alinear los combos Empresa de las tres pestañas en el mismo punto. */
+#vista-totales .titulo-resultados {
+    margin-bottom: 7px !important;
+}
+#vista-totales #filtroEmpresaTotales {
+    width: 320px !important;
+    min-width: 320px !important;
+    max-width: 320px !important;
+    height: 34px !important;
+    box-sizing: border-box !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+#vista-totales #filtroEmpresaTotales option:first-child {
+    font-weight: 700 !important;
+}
+#vista-procesos-vencer select[name="empresa_vencimiento"] {
+    width: 320px !important;
+    min-width: 320px !important;
+    max-width: 320px !important;
+}
+</style>
+
 </body>
 
 </html>
+<style>
+/* Evita mostrar un panel blanco vacío durante la primera carga de Totales. */
+#vista-totales.vista-panel.cargando {
+    display: none !important;
+}
+</style>
+

@@ -5,7 +5,7 @@
 <head>
 <meta charset="UTF-8">
 <style>
-html, body { font-family: Arial, sans-serif !important; color: #212529; }
+html, body { margin: 0 !important; padding: 0 !important; font-family: Arial, sans-serif !important; color: #212529; }
 
 #panelMeses label.mes-deshabilitado {
     opacity: 0.40;
@@ -19,7 +19,7 @@ html, body { font-family: Arial, sans-serif !important; color: #212529; }
 </style>
 </head>
 
-<h2 style="margin:0 0 15px; font:700 20px Arial, sans-serif; color:#212529;">
+<h2 style="margin:0 0 15px; font:700 20px Arial, sans-serif; line-height:1.2; color:#121315;">
     VENCIMIENTOS DE CONTRATOS
 </h2>
 
@@ -28,21 +28,22 @@ html, body { font-family: Arial, sans-serif !important; color: #212529; }
     align-items:flex-end;
     gap:22px;
     flex-wrap:wrap;
-    margin-bottom:18px;
+    margin:0 0 18px -2px;
+    padding:0;
     font-family:Arial, sans-serif;
 ">
     <input type="hidden" name="meses_inicializados" value="1">
 
 
     <div>
-        <label for="filtroEmpresaGrafico" style="display:block; margin-bottom:5px; font:600 14px Arial, sans-serif; color:#212529;">
+        <label for="filtroEmpresaGrafico" style="display:block; margin-bottom:5px; font:16px Arial, sans-serif; color:#121315;">
             Empresa
         </label>
 
         <select
             name="empresa_grafico"
             id="filtroEmpresaGrafico"
-            style="box-sizing:border-box; height:34px; padding:6px 10px; width:250px; min-width:250px; max-width:250px; border:1px solid #ced4da; border-radius:5px; background:#fff; color:#212529; font:14px Arial, sans-serif;"
+            style="box-sizing:border-box; height:34px; padding:6px 10px; width:320px; min-width:320px; max-width:320px; border:1px solid #ced4da; border-radius:5px; background:#fff; color:#121315; font:16px Arial, sans-serif;"
         >
             <option value="">Todas las empresas</option>
 
@@ -163,7 +164,7 @@ html, body { font-family: Arial, sans-serif !important; color: #212529; }
                 font-weight:bold;
             "
         >
-            EXPORTAR WORDS POR EMPRESA
+            EXPORTAR WORD
         </button>
     </div>
 
@@ -287,7 +288,7 @@ document.addEventListener("DOMContentLoaded", function() {
 }
 
 .contenedor-grafico {
-    background: white;
+    background: transparent;
     padding: 10px;
     height: 430px;
     width: 100%;
@@ -435,11 +436,10 @@ document.addEventListener("DOMContentLoaded", function() {
     color: #495057 !important;
 }
 
-#filtroEmpresaGrafico,
-#botonMeses {
-    width: 250px !important;
-    min-width: 250px !important;
-    max-width: 250px !important;
+#filtroEmpresaGrafico {
+    width: 320px !important;
+    min-width: 320px !important;
+    max-width: 320px !important;
     height: 34px !important;
     box-sizing: border-box !important;
     font: 14px Arial, sans-serif !important;
@@ -447,6 +447,8 @@ document.addEventListener("DOMContentLoaded", function() {
     border: 1px solid #ced4da !important;
     border-radius: 6px !important;
 }
+
+#botonMeses { width:250px !important; min-width:250px !important; max-width:250px !important; }
 
 #panelMeses {
     min-width: 250px !important;
@@ -496,6 +498,100 @@ document.addEventListener("DOMContentLoaded", function() {
     font-weight: 400 !important;
 }
 
+
+/* =====================================================
+   TIPOGRAFÍA IGUAL A PROCESOS A VENCER
+===================================================== */
+
+body,
+#filtrosGrafico {
+    font-family: Arial, sans-serif !important;
+}
+
+/* Título */
+h2 {
+    font-family: Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: #000 !important;
+    font-weight: bold;
+}
+
+/* Etiquetas Empresa y Meses */
+#filtrosGrafico > div > label {
+    font-family: Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: #495057 !important;
+    padding: 4px 0px !important;
+    margin: 2px !important;
+
+}
+
+/* Combo Empresa */
+#filtroEmpresaGrafico {
+    font-family: Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    height: 30px !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box !important;
+    margin: 2px !important;
+}
+
+/* Combo Meses */
+#botonMeses {
+    font-family: Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    height: 30px !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box !important;
+}
+/* =====================================================
+   IGUALAR TIPOGRAFÍA A PROCESOS A VENCER
+===================================================== */
+
+/* Título principal */
+h2 {
+    font-family: Arial, sans-serif !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    color: #212529 !important;
+    margin: 0 0 15px !important;
+}
+
+/* Etiquetas */
+#filtrosGrafico > div > label {
+    font-family: Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    color: #495057 !important;
+}
+
+/* Combo Empresa */
+#filtroEmpresaGrafico {
+    font: 600 14px Arial, sans-serif !important;
+    height: 30px !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box !important;
+}
+
+/* Combo Meses */
+#botonMeses {
+    font: 600 14px Arial, sans-serif !important;
+    height: 30px !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box !important;
+}
+/* Etiquetas de filtros en negrita */
+#filtrosGrafico > div > label {
+    font-family: Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: #0a0909 !important;
+}
 </style>
 
 
@@ -522,7 +618,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 <tr>
                     <th class="col-ordenable" data-col="0">Comprador / Organismo</th>
                     <th class="col-ordenable" data-col="1">Licitó</th>
-                    <th class="col-ordenable" data-col="2">Adjudicado?</th>
+                    <th class="col-ordenable" data-col="2">Adjudicado</th>
                     <th class="col-ordenable" data-col="3">Proceso</th>
                     <th class="col-ordenable" data-col="4">Renglón</th>
                     <th class="col-ordenable" data-col="5">Fecha fin contrato</th>
@@ -567,13 +663,39 @@ const modoCompacto = cantidades.length > 10;
 
 Chart.register(ChartDataLabels);
 
+// Fondo muy suave y cuadrícula verde clara, como en la referencia.
+const fondoGraficoSuave = {
+    id: 'fondoGraficoSuave',
+    beforeDraw(chart) {
+        const area = chart.chartArea;
+        if (!area) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = '#FAFFF8';
+        ctx.fillRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+        ctx.restore();
+    }
+};
+Chart.register(fondoGraficoSuave);
+
+const coloresBarras = [
+    '#80B7E8', '#F2A65A', '#8BCB9B', '#C49BE8',
+    '#F08C9A', '#70C9C2', '#E6C85C', '#91A7E8',
+    '#D69B76', '#9CCB70', '#B69AD8', '#6FB6D2'
+];
+const bordesBarras = [
+    '#568FBE', '#D4873C', '#65A875', '#9D76C4',
+    '#D66E7D', '#4BA69F', '#C3A83D', '#7188C9',
+    '#B77A55', '#78A84D', '#9478B8', '#4D96B3'
+];
+
 
 const ctx = document.getElementById(
     'graficoVencimientos'
 );
 
 
-new Chart(ctx, {
+const chartVencimientos = new Chart(ctx, {
 
     type: 'bar',
 
@@ -587,9 +709,9 @@ new Chart(ctx, {
 
             data: cantidades,
 
-            backgroundColor: '#198754',
+            backgroundColor: cantidades.map((_, indice) => coloresBarras[indice % coloresBarras.length]),
 
-            borderColor: '#146c43',
+            borderColor: cantidades.map((_, indice) => bordesBarras[indice % bordesBarras.length]),
 
             borderWidth: 1,
 
@@ -635,7 +757,7 @@ new Chart(ctx, {
 
                 font: {
                     weight: 'bold',
-                    size: 12,
+                    size: 15,
                     lineHeight: 1.15
                 },
 
@@ -658,21 +780,30 @@ new Chart(ctx, {
 
         scales: {
             x: {
+                grid: {
+                    color: 'rgba(133, 174, 140, 0.35)',
+                    drawBorder: false
+                },
                 ticks: {
                     font: {
-                        size: 17,
+                        size: 19,
                         weight: 'bold'
                     }
                 }
             },
             y: {
-
                 beginAtZero: true,
-
+                grid: {
+                    color: 'rgba(133, 174, 140, 0.35)',
+                    drawBorder: false
+                },
                 ticks: {
-                    precision: 0
+                    precision: 0,
+                    font: {
+                        size: 15,
+                        weight: 'bold'
+                    }
                 }
-
             }
 
         },
@@ -876,6 +1007,28 @@ document.querySelectorAll(
 </script>
 
 
+<style>
+@keyframes girarWord {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.spinner-word {
+    display:inline-block;
+    width:12px;
+    height:12px;
+    margin-right:7px;
+    border:2px solid rgba(255,255,255,.45);
+    border-top-color:#fff;
+    border-radius:50%;
+    vertical-align:-2px;
+    animation:girarWord .75s linear infinite;
+}
+#btnExportarWordsEmpresas:disabled {
+    opacity:.8;
+    cursor:wait !important;
+}
+</style>
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const botonExportar = document.getElementById("btnExportarWordsEmpresas");
@@ -894,125 +1047,119 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     botonExportar.addEventListener("click", async function () {
-        if (!window.showDirectoryPicker) {
+        const comboEmpresa = document.getElementById("filtroEmpresaGrafico");
+        const empresaId = comboEmpresa ? comboEmpresa.value : "";
+
+        if (!empresaId) {
+            alert("Primero seleccioná una empresa en el filtro Empresa. No se puede generar un único Word para 'Todas las empresas'.");
+            return;
+        }
+
+        if (!window.showSaveFilePicker) {
             alert(
-                "La selección de carpeta está disponible en Chrome o Edge. " +
+                "La ventana para elegir dónde guardar el Word está disponible en Chrome o Edge. " +
                 "Abrí el sistema en uno de esos navegadores."
             );
             return;
         }
 
-        const idsEmpresas = [...new Set(
-            detalles.flat()
-                .map(registro => registro.empresa_id)
-                .filter(id => id !== null && id !== undefined)
-        )];
-
-        if (!idsEmpresas.length) {
-            alert("No hay empresas proveedoras para exportar con los filtros actuales.");
+        const registrosEmpresa = detalles.flat().filter(
+            registro => String(registro.empresa_id) === String(empresaId)
+        );
+        if (!registrosEmpresa.length) {
+            alert("La empresa seleccionada no tiene vencimientos con los filtros actuales.");
             return;
         }
 
         const anios = [...new Set(
             etiquetas.map(etiqueta => etiqueta.split("/")[1])
         )].filter(Boolean);
-
         if (!anios.length) {
             alert("El gráfico no contiene años seleccionados.");
             return;
         }
 
-        const canvas = document.getElementById("graficoVencimientos");
-        const imagenGrafico = canvas.toDataURL("image/png");
+        const nombreEmpresa = registrosEmpresa[0].proveedor || `Empresa_${empresaId}`;
+        const nombreSeguro = nombreEmpresa
+            .replace(/[\\/:*?"<>|]+/g, "_")
+            .trim()
+            .replace(/[. ]+$/g, "");
+        const nombreArchivo = `${nombreSeguro || "Empresa"}_${empresaId}.docx`;
 
-        let carpeta;
+        // El selector se abre directamente desde el clic del usuario para
+        // permitirle recorrer carpetas y elegir el destino del único Word.
+        let archivo;
         try {
-            carpeta = await window.showDirectoryPicker({ mode: "readwrite" });
+            archivo = await window.showSaveFilePicker({
+                suggestedName: nombreArchivo,
+                types: [{
+                    description: "Documento Word",
+                    accept: {
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
+                    }
+                }]
+            });
         } catch (error) {
             if (error.name !== "AbortError") {
-                alert("No se pudo abrir la selección de carpeta: " + error.message);
+                alert("No se pudo abrir la ventana para guardar el Word: " + error.message);
             }
             return;
         }
 
-        botonExportar.disabled = true;
         const textoOriginal = botonExportar.textContent;
+        botonExportar.disabled = true;
+        botonExportar.innerHTML = '<span class="spinner-word"></span>GENERANDO WORD...';
 
         try {
-            let generados = 0;
+            const canvas = document.getElementById("graficoVencimientos");
 
-            for (const empresaId of idsEmpresas) {
-                botonExportar.textContent =
-                    `GENERANDO ${generados + 1} DE ${idsEmpresas.length}...`;
+            // Para el Word aumentamos solamente la tipografía del gráfico.
+            // La vista habitual conserva los tamaños que ya tenía.
+            chartVencimientos.options.plugins.datalabels.font.size = 19;
+            chartVencimientos.options.scales.x.ticks.font.size = 23;
+            chartVencimientos.options.scales.y.ticks.font.size = 18;
+            chartVencimientos.update("none");
 
-                const datos = new FormData();
-                datos.append("empresa_id", empresaId);
-                datos.append("grafico", imagenGrafico);
-                datos.append("detalles_grafico", JSON.stringify(detalles.flat()));
-                anios.forEach(anio => datos.append("anios", anio));
+            const imagenGrafico = canvas.toDataURL("image/png");
 
-                // La tabla de totales usa la empresa seleccionada en este combo
-                // y el año del menor mes seleccionado en el gráfico.
-                const comboEmpresaGrafico = document.getElementById(
-                    "filtroEmpresaGrafico"
-                );
-                datos.append(
-                    "empresa_grafico",
-                    comboEmpresaGrafico ? comboEmpresaGrafico.value : ""
-                );
-                datos.append(
-                    "periodos_grafico",
-                    JSON.stringify(etiquetas)
-                );
+            // Restaurar los tamaños originales en pantalla.
+            chartVencimientos.options.plugins.datalabels.font.size = 15;
+            chartVencimientos.options.scales.x.ticks.font.size = 19;
+            chartVencimientos.options.scales.y.ticks.font.size = 15;
+            chartVencimientos.update("none");
 
-                const respuesta = await fetch(
-                    "{% url 'exportar_word_vencimientos_empresa' %}",
-                    {
-                        method: "POST",
-                        headers: {
-                            "X-CSRFToken": obtenerCookie("csrftoken")
-                        },
-                        body: datos
-                    }
-                );
+            const datos = new FormData();
+            datos.append("empresa_id", empresaId);
+            datos.append("grafico", imagenGrafico);
+            datos.append("detalles_grafico", JSON.stringify(detalles.flat()));
+            anios.forEach(anio => datos.append("anios", anio));
+            datos.append("empresa_grafico", empresaId);
+            datos.append("periodos_grafico", JSON.stringify(etiquetas));
 
-                if (!respuesta.ok) {
-                    const error = await respuesta.json().catch(() => ({}));
-                    throw new Error(
-                        error.error || `Error al generar el Word de la empresa ${empresaId}.`
-                    );
+            const respuesta = await fetch(
+                "{% url 'exportar_word_vencimientos_empresa' %}",
+                {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": obtenerCookie("csrftoken")
+                    },
+                    body: datos
                 }
+            );
 
-                const blob = await respuesta.blob();
-                const registroEmpresa = detalles.flat().find(
-                    registro => String(registro.empresa_id) === String(empresaId)
-                );
-                const nombreEmpresa = registroEmpresa
-                    ? registroEmpresa.proveedor
-                    : `Empresa_${empresaId}`;
-                const nombreSeguro = nombreEmpresa
-                    .replace(/[\\/:*?"<>|]+/g, "_")
-                    .trim()
-                    .replace(/[. ]+$/g, "");
-                const nombreArchivo = `${nombreSeguro || "Empresa"}_${empresaId}.docx`;
-
-                const archivo = await carpeta.getFileHandle(
-                    nombreArchivo,
-                    { create: true }
-                );
-                const writable = await archivo.createWritable();
-                await writable.write(blob);
-                await writable.close();
-
-                generados++;
+            if (!respuesta.ok) {
+                const error = await respuesta.json().catch(() => ({}));
+                throw new Error(error.error || "No se pudo generar el Word.");
             }
 
-            alert(
-                `¡Listo! Se guardaron ${generados} documentos Word ` +
-                `en la carpeta seleccionada.`
-            );
+            const blob = await respuesta.blob();
+            const writable = await archivo.createWritable({ keepExistingData: false });
+            await writable.write(blob);
+            await writable.close();
+
+            alert("¡Listo! El Word se guardó correctamente.");
         } catch (error) {
-            alert("No se pudieron completar todos los Word: " + error.message);
+            alert("No se pudo generar o guardar el Word: " + error.message);
         } finally {
             botonExportar.disabled = false;
             botonExportar.textContent = textoOriginal;

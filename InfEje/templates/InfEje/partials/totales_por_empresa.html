@@ -3,7 +3,7 @@
 <div class="totales-panel">
 
     <div class="titulo-resultados">
-        <h2>Totales licitados y Órdenes de Compra por empresa</h2>
+        <h2>TOTALES LICITADOS y ORDENES COMPRA</h2>
         <div>{{ totales_empresas|length }} empresas</div>
     </div>
 
@@ -11,8 +11,8 @@
     <div class="filtros-totales-unificados">
         <div class="filtro-total-campo">
             <label for="filtroEmpresaTotales">Empresa</label>
-            <select id="filtroEmpresaTotales">
-                <option value="">Todas las empresas</option>
+            <select id="filtroEmpresaTotales";font-weight:bold>
+                <option value="";>Todas las empresas</option>
                 {% for empresa in empresas_totales_filtro %}
                     <option value="{{ empresa.id }}" {% if empresa_totales_id|stringformat:"s" == empresa.id|stringformat:"s" %}selected{% endif %}>{{ empresa.nombre }}</option>
                 {% endfor %}
@@ -51,7 +51,7 @@
             flex-direction: column;
             gap: 5px;
             font-family: Arial, sans-serif;
-            font-size: 14px;
+            font-size: 16px;
             font-weight: 600;
             color: #212529;
         }
@@ -65,7 +65,7 @@
             border-radius: 5px;
             background: #fff;
             color: #212529;
-            font: 14px Arial, sans-serif;
+            font: 16px Arial, sans-serif;
         }
         .filtro-total-campo .selector-anios { margin: 0; }
         .filtro-total-campo .selector-anios summary {
