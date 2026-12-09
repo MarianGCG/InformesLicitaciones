@@ -2,54 +2,47 @@
 {% load humanize %}
 <!DOCTYPE html>
 <html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+html, body { font-family: Arial, sans-serif !important; color: #212529; }
 
-<h2 style="margin-bottom:15px;">
+#panelMeses label.mes-deshabilitado {
+    opacity: 0.40;
+    color: #8a8f98;
+    cursor: not-allowed !important;
+}
+#panelMeses label.mes-deshabilitado input {
+    cursor: not-allowed !important;
+}
+
+</style>
+</head>
+
+<h2 style="margin:0 0 15px; font:700 20px Arial, sans-serif; color:#212529;">
     VENCIMIENTOS DE CONTRATOS
 </h2>
 
 <form method="get" id="filtrosGrafico" style="
     display:flex;
     align-items:flex-end;
-    gap:15px;
+    gap:22px;
     flex-wrap:wrap;
     margin-bottom:18px;
+    font-family:Arial, sans-serif;
 ">
+    <input type="hidden" name="meses_inicializados" value="1">
+
 
     <div>
-        <label for="filtroMes" style="display:block; margin-bottom:5px;">
-            Mes de vencimiento
-        </label>
-
-        <select
-            name="mes"
-            id="filtroMes"
-            style="padding:7px; min-width:150px;"
-        >
-            <option value="todos"
-                {% if mes_seleccionado == "todos" %}selected{% endif %}>
-                Todos
-            </option>
-
-            {% for mes in meses_disponibles %}
-                <option
-                    value="{{ mes.valor }}"
-                    {% if mes_seleccionado == mes.valor %}selected{% endif %}
-                >
-                    {{ mes.etiqueta }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-
-    <div>
-        <label for="filtroEmpresaGrafico" style="display:block; margin-bottom:5px;">
+        <label for="filtroEmpresaGrafico" style="display:block; margin-bottom:5px; font:600 14px Arial, sans-serif; color:#212529;">
             Empresa
         </label>
 
         <select
             name="empresa_grafico"
             id="filtroEmpresaGrafico"
-            style="padding:7px; min-width:300px;"
+            style="box-sizing:border-box; height:34px; padding:6px 10px; width:250px; min-width:250px; max-width:250px; border:1px solid #ced4da; border-radius:5px; background:#fff; color:#212529; font:14px Arial, sans-serif;"
         >
             <option value="">Todas las empresas</option>
 
@@ -65,32 +58,210 @@
     </div>
 
 
+    <div style="position:relative;">
+        <label style="display:block; margin-bottom:5px; font:600 14px Arial, sans-serif; color:#212529;">
+            Meses de vencimiento
+        </label>
 
+        <button
+            type="button"
+            id="botonMeses"
+            aria-expanded="false"
+            style="
+                display:flex;
+                align-items:center;
+                justify-content:space-between;
+                gap:22px;
+                width:250px;
+                min-width:250px;
+                max-width:250px;
+                height:34px;
+                padding:6px 10px;
+                font:14px Arial, sans-serif;
+                border:1px solid #adb5bd;
+                border-radius:5px;
+                background:#fff;
+                color:#212529;
+                cursor:pointer;
+                text-align:left;
+            "
+        >
+            <span id="textoMeses">Todos</span>
+            <span aria-hidden="true">▾</span>
+        </button>
+
+        <div id="panelMeses" style="
+            display:none;
+            position:absolute;
+            z-index:1000;
+            top:100%;
+            left:0;
+            width:250px;
+            min-width:250px;
+            max-height:260px;
+            overflow-y:auto;
+            padding:10px 12px;
+            margin-top:3px;
+            border:1px solid #adb5bd;
+            border-radius:5px;
+            background:#fff;
+            box-shadow:0 4px 10px rgba(0,0,0,.15);
+        ">
+            <label style="display:flex; align-items:center; gap:8px; padding:3px 0 8px; margin:0 0 6px; border-bottom:1px solid #ddd; font-weight:bold; cursor:pointer;">
+                <input type="checkbox" id="mesTodos" style="width:16px; height:16px; accent-color:#198754;">
+                <span>Todos</span>
+            </label>
+
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(85px, 1fr)); gap:6px 12px;">
+                {% for mes in meses_disponibles %}
+                    <label style="display:flex; align-items:center; gap:7px; white-space:nowrap; font-weight:normal; margin:0; cursor:pointer; font-size:14px;">
+                        <input
+                            type="checkbox"
+                            name="meses"
+                            class="checkbox-mes"
+                            value="{{ mes.valor }}"
+                            {% if mes.valor in meses_seleccionados %}checked{% endif %}
+                            style="appearance:auto; -webkit-appearance:checkbox; display:inline-block; width:16px; height:16px; min-width:16px; margin:0; accent-color:#198754; cursor:pointer;"
+                        >
+                        <span>{{ mes.etiqueta }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+
+    <div>
+        <button
+            type="submit"
+            style="
+                padding:8px 18px;
+                background:#198754;
+                color:white;
+                border:none;
+                border-radius:5px;
+                cursor:pointer;
+                font-weight:bold;
+            "
+        >
+            GRAFICAR
+        </button>
+    </div>
+
+
+    <div>
+        <button
+            type="button"
+            id="btnExportarWordsEmpresas"
+            style="
+                padding:8px 18px;
+                background:#0d6efd;
+                color:white;
+                border:none;
+                border-radius:5px;
+                cursor:pointer;
+                font-weight:bold;
+            "
+        >
+            EXPORTAR WORDS POR EMPRESA
+        </button>
+    </div>
+
+</form>
 </form>
 
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-
     const formulario = document.getElementById("filtrosGrafico");
+    const boton = document.getElementById("botonMeses");
+    const panel = document.getElementById("panelMeses");
+    const checkTodos = document.getElementById("mesTodos");
+    const texto = document.getElementById("textoMeses");
+    const meses = Array.from(document.querySelectorAll(".checkbox-mes"));
+    const filtroEmpresa = document.getElementById("filtroEmpresaGrafico");
 
-    const filtroMes = document.getElementById("filtroMes");
+    // Desde el mes anterior al actual, inclusive, los meses quedan habilitados.
+    // Los anteriores se desmarcan y deshabilitan.
+    const ahora = new Date();
+    // El período habilitado comienza en el mes actual, inclusive.
+    const limitePeriodo = ahora.getFullYear() * 12 + ahora.getMonth();
 
-    const filtroEmpresa = document.getElementById(
-        "filtroEmpresaGrafico"
-    );
+    let seQuitoMesAnterior = false;
 
-    if (formulario && filtroMes && filtroEmpresa) {
+    meses.forEach(function(checkbox) {
+        const partes = checkbox.value.split("-");
+        if (partes.length !== 2) return;
 
-        filtroMes.addEventListener("change", function() {
-            formulario.submit();
-        });
+        const anio = Number(partes[0]);
+        const mes = Number(partes[1]);
+        if (!anio || !mes) return;
 
+        const periodo = anio * 12 + (mes - 1);
+        if (periodo < limitePeriodo) {
+            if (checkbox.checked) {
+                checkbox.checked = false;
+                seQuitoMesAnterior = true;
+            }
+            checkbox.disabled = true;
+            checkbox.closest("label")?.classList.add("mes-deshabilitado");
+            checkbox.closest("label")?.setAttribute("title", "Mes anterior al período habilitado");
+        } else {
+            checkbox.disabled = false;
+            checkbox.closest("label")?.classList.remove("mes-deshabilitado");
+            checkbox.closest("label")?.removeAttribute("title");
+        }
+    });
+
+    // En la primera entrada se envían los meses válidos al servidor para que
+    // el gráfico también excluya los meses anteriores, no solo el selector.
+    const parametros = new URLSearchParams(window.location.search);
+    const primeraInicializacion = !parametros.has("meses_inicializados");
+    if (primeraInicializacion || seQuitoMesAnterior) {
+        formulario.submit();
+        return;
+    }
+
+    function actualizarSelector() {
+        const seleccionados = meses.filter(m => m.checked).length;
+        const todos = meses.length > 0 && seleccionados === meses.length;
+        checkTodos.checked = todos;
+        checkTodos.indeterminate = seleccionados > 0 && !todos;
+
+        if (seleccionados === 0 || todos) {
+            texto.textContent = "Todos";
+        } else {
+            texto.textContent = seleccionados + " meses seleccionados";
+        }
+    }
+
+    boton.addEventListener("click", function() {
+        const abierto = panel.style.display === "block";
+        panel.style.display = abierto ? "none" : "block";
+        boton.setAttribute("aria-expanded", String(!abierto));
+    });
+
+    checkTodos.addEventListener("change", function() {
+        // Desmarcar Todos limpia todos los meses; marcarlo selecciona todos.
+        meses.forEach(m => { m.checked = checkTodos.checked; });
+        actualizarSelector();
+    });
+
+    meses.forEach(m => m.addEventListener("change", actualizarSelector));
+
+    document.addEventListener("click", function(event) {
+        if (!panel.contains(event.target) && !boton.contains(event.target)) {
+            panel.style.display = "none";
+            boton.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    if (filtroEmpresa) {
         filtroEmpresa.addEventListener("change", function() {
             formulario.submit();
         });
-
     }
 
+    actualizarSelector();
 });
 </script>
 
@@ -108,8 +279,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
 .contenedor-principal {
     display: grid;
-    grid-template-columns: 55% 45%;
-    gap: 12px;
+    grid-template-columns: minmax(0, 50fr) minmax(0, 50fr);
+    column-gap: 24px;
     width: 100%;
     align-items: start;
     box-sizing: border-box;
@@ -119,6 +290,8 @@ document.addEventListener("DOMContentLoaded", function() {
     background: white;
     padding: 10px;
     height: 430px;
+    width: 100%;
+    max-width: 900px;
     min-width: 0;
     box-sizing: border-box;
 }
@@ -187,11 +360,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
 .panel-detalle {
     min-width: 0;
+    width: 100%;
     height: 600px;
     max-height: 600px;
     overflow-y: auto;
     overflow-x: auto;
-    margin-top: -110px;
+    margin-top: 0;
+    margin-left: 10px;
+    box-sizing: border-box;
 }
 
 @media (max-width: 900px) {
@@ -239,6 +415,87 @@ document.addEventListener("DOMContentLoaded", function() {
     content: " ▼";
 }
 
+
+/* Tipografía y controles unificados con las demás pestañas */
+#filtrosGrafico,
+#filtrosGrafico label,
+#filtrosGrafico select,
+#filtrosGrafico button,
+.contenedor-principal,
+#tituloDetalle,
+.tabla-vencimientos,
+.tabla-vencimientos th,
+.tabla-vencimientos td {
+    font-family: Arial, sans-serif !important;
+}
+
+#filtrosGrafico label {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #495057 !important;
+}
+
+#filtroEmpresaGrafico,
+#botonMeses {
+    width: 250px !important;
+    min-width: 250px !important;
+    max-width: 250px !important;
+    height: 34px !important;
+    box-sizing: border-box !important;
+    font: 14px Arial, sans-serif !important;
+    font-weight: 600 !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 6px !important;
+}
+
+#panelMeses {
+    min-width: 250px !important;
+    width: 250px !important;
+    box-sizing: border-box !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 13px !important;
+}
+
+#panelMeses label {
+    font-family: Arial, sans-serif !important;
+    font-size: 13px !important;
+}
+
+#filtrosGrafico button[type="submit"],
+#btnExportarWordsEmpresas {
+    height: 34px !important;
+    box-sizing: border-box !important;
+    padding: 0 14px !important;
+    border-radius: 6px !important;
+    font: 700 12px Arial, sans-serif !important;
+    white-space: nowrap !important;
+}
+
+#tituloDetalle {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #212529 !important;
+}
+
+.tabla-vencimientos {
+    font-size: 12px !important;
+}
+
+.tabla-vencimientos th,
+.tabla-vencimientos td {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    padding: 5px 4px !important;
+}
+
+.tabla-vencimientos th {
+    font-weight: 700 !important;
+}
+
+.tabla-vencimientos td {
+    font-weight: 400 !important;
+}
+
 </style>
 
 
@@ -264,7 +521,7 @@ document.addEventListener("DOMContentLoaded", function() {
             <thead>
                 <tr>
                     <th class="col-ordenable" data-col="0">Comprador / Organismo</th>
-                    <th class="col-ordenable" data-col="1">Proveedor / Oferente</th>
+                    <th class="col-ordenable" data-col="1">Licitó</th>
                     <th class="col-ordenable" data-col="2">Adjudicado?</th>
                     <th class="col-ordenable" data-col="3">Proceso</th>
                     <th class="col-ordenable" data-col="4">Renglón</th>
@@ -305,6 +562,9 @@ const cantidades = {{ cantidades|safe }};
 const detalles = {{ detalles|safe }};
 const cantidadesProveedores = {{ cantidades_proveedores|safe }};
 
+// Con más de 10 meses, usamos una presentación compacta.
+const modoCompacto = cantidades.length > 10;
+
 Chart.register(ChartDataLabels);
 
 
@@ -335,8 +595,8 @@ new Chart(ctx, {
 
             borderRadius: 4,
 
-            barThickness: 32,
-            maxBarThickness: 32
+            barThickness: modoCompacto ? 31 : 62,
+            maxBarThickness: modoCompacto ? 31 : 62
         }]
 
     },
@@ -375,11 +635,21 @@ new Chart(ctx, {
 
                 font: {
                     weight: 'bold',
-                    size: 17
+                    size: 12,
+                    lineHeight: 1.15
                 },
 
-                formatter: function(value) {
-                    return value > 0 ? value : '';
+                formatter: function(value, contexto) {
+                    if (!value) return '';
+
+                    // Con hasta 10 barras mostramos el texto completo.
+                    // Con más de 10, dejamos solamente el número.
+                    if (modoCompacto) {
+                        return value;
+                    }
+
+                    const textoRenglones = value === 1 ? 'renglón' : 'renglones';
+                    return value + ' ' + textoRenglones;
                 }
 
             }
@@ -467,46 +737,15 @@ function mostrarDetalle(indice) {
 
         proveedor.addEventListener('dblclick', function() {
 
-            const paginaPrincipal = window.parent.document;
+            // El doble clic actualiza el filtro maestro de la página principal.
+            const idEmpresa = String(registro.empresa_id || '');
+            if (!idEmpresa) return;
 
-            const campoEmpresa = paginaPrincipal.getElementById(
-                'empresaBusqueda'
-            );
-
-            const resultados = paginaPrincipal.getElementById(
-                'empresaResultados'
-            );
-
-            if (!campoEmpresa || !resultados) return;
-
-            // Escribir el nombre para que funcione el autocompletado.
-            campoEmpresa.value = registro.proveedor;
-
-            campoEmpresa.dispatchEvent(
-                new Event('input', { bubbles: true })
-            );
-
-            // Buscar la empresa exacta entre las opciones encontradas.
-            const opciones = resultados.querySelectorAll(
-                '.empresa-opcion'
-            );
-
-            const opcionEmpresa = Array.from(opciones).find(
-                function(opcion) {
-                    const nombre = opcion.textContent
-                        .trim()
-                        .split(' — CUIT ')[0]
-                        .trim()
-                        .toLowerCase();
-
-                    return nombre === registro.proveedor
-                        .trim()
-                        .toLowerCase();
-                }
-            );
-
-            if (opcionEmpresa) {
-                opcionEmpresa.click();
+            if (
+                window.parent &&
+                typeof window.parent.seleccionarEmpresaDesdeOtraPestana === 'function'
+            ) {
+                window.parent.seleccionarEmpresaDesdeOtraPestana(idEmpresa);
             }
 
         });
@@ -633,5 +872,151 @@ document.querySelectorAll(
 
     });
 
+});
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const botonExportar = document.getElementById("btnExportarWordsEmpresas");
+    if (!botonExportar) return;
+
+    function obtenerCookie(nombre) {
+        const prefijo = nombre + "=";
+        const cookies = document.cookie ? document.cookie.split(";") : [];
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(prefijo)) {
+                return decodeURIComponent(cookie.substring(prefijo.length));
+            }
+        }
+        return "";
+    }
+
+    botonExportar.addEventListener("click", async function () {
+        if (!window.showDirectoryPicker) {
+            alert(
+                "La selección de carpeta está disponible en Chrome o Edge. " +
+                "Abrí el sistema en uno de esos navegadores."
+            );
+            return;
+        }
+
+        const idsEmpresas = [...new Set(
+            detalles.flat()
+                .map(registro => registro.empresa_id)
+                .filter(id => id !== null && id !== undefined)
+        )];
+
+        if (!idsEmpresas.length) {
+            alert("No hay empresas proveedoras para exportar con los filtros actuales.");
+            return;
+        }
+
+        const anios = [...new Set(
+            etiquetas.map(etiqueta => etiqueta.split("/")[1])
+        )].filter(Boolean);
+
+        if (!anios.length) {
+            alert("El gráfico no contiene años seleccionados.");
+            return;
+        }
+
+        const canvas = document.getElementById("graficoVencimientos");
+        const imagenGrafico = canvas.toDataURL("image/png");
+
+        let carpeta;
+        try {
+            carpeta = await window.showDirectoryPicker({ mode: "readwrite" });
+        } catch (error) {
+            if (error.name !== "AbortError") {
+                alert("No se pudo abrir la selección de carpeta: " + error.message);
+            }
+            return;
+        }
+
+        botonExportar.disabled = true;
+        const textoOriginal = botonExportar.textContent;
+
+        try {
+            let generados = 0;
+
+            for (const empresaId of idsEmpresas) {
+                botonExportar.textContent =
+                    `GENERANDO ${generados + 1} DE ${idsEmpresas.length}...`;
+
+                const datos = new FormData();
+                datos.append("empresa_id", empresaId);
+                datos.append("grafico", imagenGrafico);
+                datos.append("detalles_grafico", JSON.stringify(detalles.flat()));
+                anios.forEach(anio => datos.append("anios", anio));
+
+                // La tabla de totales usa la empresa seleccionada en este combo
+                // y el año del menor mes seleccionado en el gráfico.
+                const comboEmpresaGrafico = document.getElementById(
+                    "filtroEmpresaGrafico"
+                );
+                datos.append(
+                    "empresa_grafico",
+                    comboEmpresaGrafico ? comboEmpresaGrafico.value : ""
+                );
+                datos.append(
+                    "periodos_grafico",
+                    JSON.stringify(etiquetas)
+                );
+
+                const respuesta = await fetch(
+                    "{% url 'exportar_word_vencimientos_empresa' %}",
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": obtenerCookie("csrftoken")
+                        },
+                        body: datos
+                    }
+                );
+
+                if (!respuesta.ok) {
+                    const error = await respuesta.json().catch(() => ({}));
+                    throw new Error(
+                        error.error || `Error al generar el Word de la empresa ${empresaId}.`
+                    );
+                }
+
+                const blob = await respuesta.blob();
+                const registroEmpresa = detalles.flat().find(
+                    registro => String(registro.empresa_id) === String(empresaId)
+                );
+                const nombreEmpresa = registroEmpresa
+                    ? registroEmpresa.proveedor
+                    : `Empresa_${empresaId}`;
+                const nombreSeguro = nombreEmpresa
+                    .replace(/[\\/:*?"<>|]+/g, "_")
+                    .trim()
+                    .replace(/[. ]+$/g, "");
+                const nombreArchivo = `${nombreSeguro || "Empresa"}_${empresaId}.docx`;
+
+                const archivo = await carpeta.getFileHandle(
+                    nombreArchivo,
+                    { create: true }
+                );
+                const writable = await archivo.createWritable();
+                await writable.write(blob);
+                await writable.close();
+
+                generados++;
+            }
+
+            alert(
+                `¡Listo! Se guardaron ${generados} documentos Word ` +
+                `en la carpeta seleccionada.`
+            );
+        } catch (error) {
+            alert("No se pudieron completar todos los Word: " + error.message);
+        } finally {
+            botonExportar.disabled = false;
+            botonExportar.textContent = textoOriginal;
+        }
+    });
 });
 </script>

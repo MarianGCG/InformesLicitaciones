@@ -157,6 +157,11 @@ urlpatterns = [
         views.grafico_vencimientos,
         name="grafico_vencimientos",
     ),
+    path(
+        "exportar-word-vencimientos-empresa/",
+        views.exportar_word_vencimientos_empresa,
+        name="exportar_word_vencimientos_empresa",
+    ),
 
     path(
         "totales-por-empresa/",

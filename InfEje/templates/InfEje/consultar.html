@@ -138,8 +138,9 @@
             align-items: flex-end;
             gap: 6px;
             box-sizing: border-box;
-            width: calc(100% - 28px);
-            margin: 12px 14px 0;
+            /* La franja de pestañas comienza alineada con la línea verde. */
+            width: calc(100% - 3px);
+            margin: 12px 0 0;
             padding: 10px 12px 0;
             background: #e9edf2;
             border: 1px solid #cbd5e1;
@@ -1704,7 +1705,7 @@
     .zona-botones {
         grid-column: 5;
         grid-row: 1;
-        width: 135px;
+        width: 220px;
         padding-top: 0;
         display: block;
         position: relative;
@@ -1715,13 +1716,13 @@
         display: flex;
         flex-direction: column;
         gap: 7px;
-        width: 135px;
+        width: 220px;
     }
 
     .zona-botones .botones-filtros-superior .boton-pdf {
-        width: 135px !important;
-        min-width: 135px !important;
-        max-width: 135px !important;
+        width: 220px !important;
+        min-width: 220px !important;
+        max-width: 220px !important;
         height: 38px;
         box-sizing: border-box;
         text-align: center;
@@ -1860,6 +1861,191 @@
     }
 
 
+
+    
+    /* =====================================================
+       PROCESOS A VENCER: MISMO MARCO BLANCO QUE GRÁFICO
+    ====================================================== */
+
+    #vista-procesos-vencer.vista-panel {
+        background: #ffffff !important;
+        padding: 22px !important;
+        margin: 0 !important;
+        border-top: 4px solid #198754;
+        border-radius: 0 0 12px 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        box-sizing: border-box;
+    }
+
+    /* Los filtros quedan dentro del mismo marco blanco */
+    #vista-procesos-vencer #buscarFechasForm {
+        background: #ffffff;
+        margin: 0;
+    }
+
+    #vista-procesos-vencer #buscarFechasForm > div {
+        margin-top: 0 !important;
+        margin-bottom: 12px !important;
+    }
+
+    /* La tabla forma parte del mismo marco, sin una segunda tarjeta */
+    #vista-procesos-vencer > .resultados {
+        background: #ffffff !important;
+        padding: 8px 0 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        box-sizing: border-box;
+    }
+
+    #vista-procesos-vencer .tabla-contenedor,
+    #vista-procesos-vencer .tabla-contenedor table {
+        background: #ffffff !important;
+    }
+
+    
+    /* =====================================================
+       PRESENTACIÓN UNIFICADA DE LAS CUATRO PESTAÑAS
+       RESULTADOS / TOTALES / PROCESOS / GRÁFICO
+    ====================================================== */
+
+    .vistas-tabs {
+        display: flex !important;
+        align-items: flex-end !important;
+        gap: 6px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        margin: 12px 0 0 !important;
+        padding: 8px 12px 0 !important;
+        background: #e9edf2 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-bottom: 4px solid #198754 !important;
+        border-radius: 8px 8px 0 0 !important;
+    }
+
+    .vista-tab {
+        padding: 10px 18px !important;
+        border: 1px solid #d5dce3 !important;
+        border-bottom: 0 !important;
+        border-radius: 8px 8px 0 0 !important;
+        background: #e4e8ec !important;
+        color: #000 !important;
+        font-family: Arial, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+    }
+
+    .vista-tab.activa {
+        background: #fff !important;
+        color: #000 !important;
+        border-top: 3px solid #198754 !important;
+        padding-top: 8px !important;
+    }
+
+    /* Cada pestaña tiene un único marco blanco sobre el fondo gris */
+    .vista-panel,
+    .vista-panel.activa {
+        background: #fff !important;
+        padding: 22px !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 0 12px 12px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .06) !important;
+        box-sizing: border-box !important;
+        min-width: 0;
+    }
+
+    /* RESULTADOS: quitar la tarjeta interior y conservar el marco común */
+    #vista-resultados > .resultados {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+    }
+
+    #vista-resultados .tabla-contenedor,
+    #vista-resultados .tabla-contenedor table {
+        background: #fff !important;
+    }
+
+    /* TOTALES: el contenido ocupa el marco común */
+    #vista-totales #totales-contenido {
+        background: #fff !important;
+        min-width: 0;
+    }
+
+    #vista-totales .totales-panel {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+    }
+
+    /* PROCESOS A VENCER: filtros y tabla dentro del marco común */
+    #vista-procesos-vencer #buscarFechasForm {
+        background: #fff !important;
+        margin: 0 !important;
+    }
+
+    #vista-procesos-vencer #buscarFechasForm > div {
+        margin-top: 0 !important;
+    }
+
+    #vista-procesos-vencer > .resultados {
+        background: #fff !important;
+        padding: 8px 0 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    /* GRÁFICO: iframe ocupa todo el ancho del mismo marco blanco */
+    #vista-vencimientos iframe {
+        display: block;
+        width: 100% !important;
+        border: 0 !important;
+        background: #fff !important;
+    }
+
+    
+    /* PROCESOS A VENCER: igualar el combo Empresa a los demás */
+    #vista-procesos-vencer #buscarFechasForm > div > .campo:first-child {
+        flex: 0 0 320px !important;
+        width: 320px !important;
+        min-width: 320px !important;
+        max-width: 320px !important;
+        font-family: Arial, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 400 !important;
+    }
+
+    #vista-procesos-vencer select[name="empresa_vencimiento"] {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: 34px !important;
+        padding: 6px 10px !important;
+        font-family: Arial, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        box-sizing: border-box !important;
+    }
+
+    #vista-procesos-vencer #buscarFechasForm > div > .campo:first-child > label {
+        font-family: Arial, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 400 !important;
+    }
 
     </style>
 </head>
@@ -2143,6 +2329,12 @@
                                 id="empresaId"
                                 value="{{ empresa_seleccionada.id|default:'' }}"
                             >
+
+                            <!-- Propagación desde el filtro superior hacia las otras pestañas. -->
+                            <input type="hidden" name="empresa_vencimiento" value="">
+                            <input type="hidden" name="empresa_totales" value="">
+                            <input type="hidden" name="empresa_grafico" value="">
+                            <input type="hidden" name="sincronizar_empresa" value="">
 
                             <div
                                 id="empresaResultados"
@@ -2557,13 +2749,17 @@
     <!-- ================================================= -->
 
     <div id="vista-procesos-vencer" class="vista-panel">
-
+    <h2 style="margin-bottom:0px;margin-top:0px;font-family:Arial, sans-serif;">
+        PROCESOS a VENCER
+    </h2>
         <form
             id="buscarFechasForm"
             method="get"
             action="{% url 'consultar' %}"
         >
                     <input type="hidden" name="modo_busqueda_fecha" value="1">
+                    <!-- Conserva el filtro superior sin tomar el filtro local como maestro. -->
+                    <input type="hidden" name="empresa" value="{{ empresa_seleccionada.id|default:'' }}">
 
             <div style="
                 display:flex;
@@ -2572,6 +2768,7 @@
                 flex-wrap:wrap;
                 margin:15px 0;
             ">
+
 
                 <div class="campo" style="min-width:320px;">
                     <label>Empresa</label>
@@ -2651,27 +2848,6 @@
 
 
 
-                <button
-                    type="button"
-                    id="btnWordMailGeneral"
-                    class="boton"
-                    disabled
-                    title="La generación se implementará mañana"
-                    style="background:#6B8EAD; opacity:0.65;"
-                >
-                    WORD / Mail General
-                </button>
-
-                <button
-                    type="button"
-                    id="btnWordMailEmpresa"
-                    class="boton"
-                    disabled
-                    title="La generación se implementará mañana"
-                    style="background:#477B65; opacity:0.65;"
-                >
-                    WORD / Mail x Empresa
-                </button>
 
 
             </div>
@@ -3003,6 +3179,8 @@
 
                 empresaId.value = "";
 
+                prepararSincronizacionEmpresaMaestra("");
+
                 empresaResultados.innerHTML = "";
 
                 empresaResultados.style.display =
@@ -3075,6 +3253,53 @@
                 : "none";
     }
     // =========================================================
+    // EMPRESA MAESTRA: propagar SOLO desde el filtro superior
+    // =========================================================
+
+    function prepararSincronizacionEmpresaMaestra(empresaIdSeleccionada) {
+        const formulario = document.getElementById("formularioFiltros");
+        if (!formulario) return;
+
+        const valores = {
+            empresa_vencimiento: empresaIdSeleccionada || "",
+            empresa_totales: empresaIdSeleccionada || "",
+            empresa_grafico: empresaIdSeleccionada || "",
+            sincronizar_empresa: "1"
+        };
+
+        Object.entries(valores).forEach(function ([nombre, valor]) {
+            let campo = formulario.querySelector('input[name="' + nombre + '"]');
+            if (!campo) {
+                campo = document.createElement("input");
+                campo.type = "hidden";
+                campo.name = nombre;
+                formulario.appendChild(campo);
+            }
+            campo.value = valor;
+        });
+    }
+
+    // Seleccionar una empresa desde cualquiera de las otras pestañas:
+    // actualizar el combo maestro y aplicar el filtro general.
+    window.seleccionarEmpresaDesdeOtraPestana = function (idEmpresa) {
+        const empresa = empresas.find(function (item) {
+            return String(item.id) === String(idEmpresa);
+        });
+        if (!empresa) return;
+
+        inputEmpresa.value = `${empresa.nombre} — CUIT ${empresa.cuit}`;
+        empresaId.value = empresa.id;
+        empresaResultados.innerHTML = "";
+        empresaResultados.style.display = "none";
+
+        prepararSincronizacionEmpresaMaestra(empresa.id);
+
+        const formulario = document.getElementById("formularioFiltros");
+        if (formulario) formulario.submit();
+    };
+
+
+    // =========================================================
     // CREAR UNA OPCIÓN
     // =========================================================
 
@@ -3101,6 +3326,8 @@
 
                 empresaId.value =
                     empresa.id;
+
+                prepararSincronizacionEmpresaMaestra(empresa.id);
 
                 empresaResultados.innerHTML = "";
 
@@ -3517,7 +3744,9 @@
 
     document.addEventListener("dblclick", function(evento) {
 
-        const celda = evento.target.closest("td.empresa");
+        let celda = evento.target.closest("td.empresa");
+        const celdaTotales = evento.target.closest("#totales-contenido .totales-tabla tbody tr td:first-child");
+        if (!celda && celdaTotales) celda = celdaTotales;
         if (!celda) return;
 
         evento.preventDefault();
@@ -3530,22 +3759,15 @@
             return e.nombre.trim().toLowerCase() === nombreEmpresa.toLowerCase();
         });
 
-        // Si la tabla está en PROCESOS A VENCER
-        if (celda.closest("#vista-procesos-vencer")) {
-
-            const selectorEmpresa = document.querySelector(
-                '#buscarFechasForm select[name="empresa_vencimiento"]'
-            );
-
-            const formularioVencimiento = document.getElementById(
-                "buscarFechasForm"
-            );
-
-            if (empresa && selectorEmpresa && formularioVencimiento) {
-                selectorEmpresa.value = empresa.id;
-                formularioVencimiento.submit();
+        // Desde PROCESOS A VENCER o TOTALES, la empresa elegida
+        // pasa al combo superior y se aplica como filtro general.
+        if (
+            celda.closest("#vista-procesos-vencer") ||
+            celda.closest("#totales-contenido")
+        ) {
+            if (empresa) {
+                window.seleccionarEmpresaDesdeOtraPestana(empresa.id);
             }
-
             return;
         }
 
@@ -3557,6 +3779,8 @@
             inputEmpresa.value = nombreEmpresa;
             empresaId.value = "";
         }
+
+        prepararSincronizacionEmpresaMaestra(empresaId.value);
 
         empresaResultados.innerHTML = "";
         empresaResultados.style.display = "none";
@@ -4701,33 +4925,43 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
 
             const vista = boton.dataset.vista;
 
-            // Búsqueda automática al entrar en PROCESOS A VENCER
+            // Al entrar en PROCESOS A VENCER, ejecutar automáticamente
+            // la búsqueda con los filtros y fechas que ya están en el formulario.
+            // Así no hace falta pulsar el botón BUSCAR por VENCIMIENTO.
             if (vista === "procesos-vencer") {
+                const formularioVencimientos = document.getElementById("buscarFechasForm");
 
-                const formulario = document.getElementById(
-                    "buscarFechasForm"
+                if (formularioVencimientos) {
+                    formularioVencimientos.requestSubmit();
+                    return;
+                }
+            }
+
+            // Si la página está mostrando una búsqueda por vencimiento,
+            // mover la tabla entre paneles sin recargar la página.
+            // Así se conservan los filtros y selecciones de las demás pestañas.
+            const parametrosActuales = new URLSearchParams(window.location.search);
+            const esBusquedaVencimiento = parametrosActuales.has("modo_busqueda_fecha");
+
+            if (esBusquedaVencimiento) {
+                const panelResultados = document.getElementById("vista-resultados");
+                const panelVencimientos = document.getElementById("vista-procesos-vencer");
+                const tablaResultados = document.querySelector(
+                    "#vista-resultados > .resultados, #vista-procesos-vencer > .resultados"
                 );
 
-                if (formulario) {
-
-                    const fechaDesde = formulario.querySelector(
-                        '[name="fecha_fin_desde"]'
-                    );
-
-                    const fechaHasta = formulario.querySelector(
-                        '[name="fecha_fin_hasta"]'
-                    );
-
-                    if (
-                        fechaDesde &&
-                        fechaHasta &&
-                        fechaDesde.value &&
-                        fechaHasta.value
-                    ) {
-                        formulario.requestSubmit();
+                if (tablaResultados && panelResultados && panelVencimientos) {
+                    if (vista === "procesos-vencer") {
+                        panelVencimientos.appendChild(tablaResultados);
+                    } else if (vista === "resultados") {
+                        panelResultados.appendChild(tablaResultados);
                     }
                 }
             }
+
+            // Cambiar de pestaña no ejecuta búsquedas ni recarga la página.
+            // La búsqueda por vencimiento se ejecuta únicamente
+            // al presionar el botón BUSCAR por VENCIMIENTO.
 
 
 
@@ -4744,6 +4978,23 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
                 );
             });
 
+            // Al volver a TOTALES, verificar que la tabla corresponda
+            // a la empresa que muestra el combo. Si no coincide, recargarla.
+            if (vista === "totales" && totalesCargados) {
+                const contenidoTotales = document.getElementById("totales-contenido");
+                const comboTotales = document.getElementById("filtroEmpresaTotales");
+
+                if (
+                    contenidoTotales &&
+                    comboTotales &&
+                    comboTotales.value !== contenidoTotales.dataset.empresaAplicada
+                ) {
+                    comboTotales.dispatchEvent(
+                        new Event("change", { bubbles: true })
+                    );
+                }
+            }
+
             // Cargar Totales solamente la primera vez
             if (vista === "totales" && !totalesCargados) {
 
@@ -4753,8 +5004,10 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
                 const url = new URL(panel.dataset.url, window.location.origin);
                 const parametros = new URLSearchParams(window.location.search);
 
-                // Los Totales no utilizan el filtro de OC
+                // TOTALES POR EMPRESA tiene su propio filtro de Empresa.
+                // No debe heredar la empresa seleccionada en RESULTADOS.
                 parametros.delete("oc");
+                parametros.delete("empresa");
 
                 url.search = parametros.toString();
 
@@ -4770,8 +5023,29 @@ document.getElementById("btnCSVdoppler")?.addEventListener(
                     .then(function (html) {
 
                         contenido.innerHTML = html;
+
+                        // Registrar el filtro con el que se solicitó esta tabla.
+                        contenido.dataset.empresaAplicada =
+                            parametros.get("empresa_totales") || "";
+
+                        if (window.restaurarFiltroEmpresaTotales) {
+                            window.restaurarFiltroEmpresaTotales();
+                        }
+
                         totalesCargados = true;
                         inicializarSelectorAnios();
+
+                        // Si al restaurar el combo aparece una empresa guardada,
+                        // aplicar también ese filtro a la tabla (no solo al selector).
+                        const comboTotales = document.getElementById("filtroEmpresaTotales");
+                        if (
+                            comboTotales &&
+                            comboTotales.value !== contenido.dataset.empresaAplicada
+                        ) {
+                            comboTotales.dispatchEvent(
+                                new Event("change", { bubbles: true })
+                            );
+                        }
 
                         // Formatear importes
                         contenido.querySelectorAll(".formato-importe").forEach(function(elemento) {
@@ -6273,10 +6547,61 @@ document.querySelectorAll('td.descripcion').forEach(function(celda) {
 });
 
 
+// Filtro de empresa propio de la pestaña TOTALES POR EMPRESA.
+// Recarga solamente el bloque de totales y conserva los demás filtros.
+document.addEventListener("change", function (event) {
+    if (!event.target || event.target.id !== "filtroEmpresaTotales") {
+        return;
+    }
+
+    const panel = document.getElementById("vista-totales");
+    const contenido = document.getElementById("totales-contenido");
+    if (!panel || !contenido) return;
+
+    const url = new URL(panel.dataset.url, window.location.origin);
+    const parametros = new URLSearchParams(window.location.search);
+    parametros.delete("oc");
+    parametros.delete("empresa");
+    parametros.delete("empresa_totales");
+
+    if (event.target.value) {
+        parametros.set("empresa_totales", event.target.value);
+    }
+
+    url.search = parametros.toString();
+    contenido.innerHTML = "Calculando totales por empresa...";
+
+    fetch(url)
+        .then(function (respuesta) {
+            if (!respuesta.ok) throw new Error("Error al calcular los totales.");
+            return respuesta.text();
+        })
+        .then(function (html) {
+            contenido.innerHTML = html;
+            contenido.dataset.empresaAplicada = event.target.value || "";
+            // El HTML ya viene filtrado con la empresa elegida en esta pestaña.
+            // No restaurar aquí el filtro maestro, para permitir la selección local.
+            inicializarSelectorAnios();
+
+            contenido.querySelectorAll(".formato-importe").forEach(function (elemento) {
+                const numero = Number(elemento.textContent.trim().replace(",", "."));
+                if (Number.isFinite(numero)) {
+                    elemento.textContent = numero.toLocaleString("es-AR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                }
+            });
+        })
+        .catch(function (error) {
+            contenido.innerHTML = '<div class="sin-resultados">No se pudieron cargar los totales. Volvé a intentar.</div>';
+            console.error(error);
+        });
+});
+
 function inicializarSelectorAnios() {
 
     const selector = document.getElementById("selectorAnios");
-
     if (!selector) return;
 
     const checks = selector.querySelectorAll(".check-anio");
@@ -6293,31 +6618,53 @@ function inicializarSelectorAnios() {
     function actualizarColumnas() {
 
         const seleccionados = [];
+        const aniosSeleccionados = [];
 
         checks.forEach(function(check) {
             if (check.checked) {
                 seleccionados.push(check.dataset.indice);
+                aniosSeleccionados.push(check.value);
             }
         });
 
-        // Mostrar u ocultar todas las celdas correspondientes.
-        // Incluye también las celdas de la fila TOTAL.
+        // Mostrar u ocultar las columnas de importes por año.
         tabla.querySelectorAll("[data-indice]").forEach(function(celda) {
-
             celda.style.display =
-                seleccionados.includes(celda.dataset.indice)
-                    ? ""
-                    : "none";
-
+                seleccionados.includes(celda.dataset.indice) ? "" : "none";
         });
 
-        // Actualizar el texto del combo.
-        const anios = Array.from(checks)
-            .filter(check => check.checked)
-            .map(check => check.value);
+        // Recalcular Procesos distintos y Procesos/Renglones
+        // como unión de los años seleccionados, sin duplicar claves.
+        tabla.querySelectorAll("[data-procesos-por-anio]").forEach(function(celda) {
+            const porAnio = JSON.parse(celda.dataset.procesosPorAnio || "{}");
+            const unicos = new Set();
 
-        resumen.textContent = anios.length
-            ? "Años: " + anios.join(", ")
+            aniosSeleccionados.forEach(function(anio) {
+                (porAnio[anio] || []).forEach(function(clave) {
+                    unicos.add(clave);
+                });
+            });
+
+            const destino = celda.querySelector("strong") || celda;
+            destino.textContent = unicos.size;
+        });
+
+        tabla.querySelectorAll("[data-renglones-por-anio]").forEach(function(celda) {
+            const porAnio = JSON.parse(celda.dataset.renglonesPorAnio || "{}");
+            const unicos = new Set();
+
+            aniosSeleccionados.forEach(function(anio) {
+                (porAnio[anio] || []).forEach(function(clave) {
+                    unicos.add(clave);
+                });
+            });
+
+            const destino = celda.querySelector("strong") || celda;
+            destino.textContent = unicos.size;
+        });
+
+        resumen.textContent = aniosSeleccionados.length
+            ? "Años: " + aniosSeleccionados.join(", ")
             : "Seleccionar años";
     }
 
@@ -6325,19 +6672,14 @@ function inicializarSelectorAnios() {
         check.addEventListener("change", actualizarColumnas);
     });
 
-    // Cerrar solamente cuando se hace clic fuera del combo.
     document.addEventListener("click", function(event) {
-
         if (!selector.contains(event.target)) {
             selector.removeAttribute("open");
         }
-
     });
 
-    // Aplicar la selección inicial.
     actualizarColumnas();
 }
-
 
 
 
@@ -6532,6 +6874,115 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 <script>
+// =========================================================
+// CONSERVAR LOS FILTROS INDEPENDIENTES DE LAS PESTAÑAS
+// cuando se recarga RESULTADOS.
+// =========================================================
+(function () {
+    const CLAVE = "informesLicitaciones_filtros_pestanas";
+
+    function leerEstado() {
+        try {
+            return JSON.parse(sessionStorage.getItem(CLAVE) || "{}");
+        } catch (error) {
+            return {};
+        }
+    }
+
+    function restaurarTotales() {
+        const estado = leerEstado();
+        const parametros = new URLSearchParams(window.location.search);
+        const sincronizarMaestra = parametros.get("sincronizar_empresa") === "1";
+        const combo = document.getElementById("filtroEmpresaTotales");
+
+        if (!combo) return;
+
+        if (sincronizarMaestra) {
+            combo.value = parametros.get("empresa_totales") || "";
+        } else if (estado.empresaTotales !== undefined) {
+            combo.value = estado.empresaTotales;
+        }
+    }
+
+    // Guardar antes de cualquier navegación/recarga de la página principal.
+    window.addEventListener("beforeunload", function () {
+        const estado = leerEstado();
+        const formularioFechas = document.getElementById("buscarFechasForm");
+
+        if (formularioFechas) {
+            ["empresa_vencimiento", "lineas_competidores", "numero_proceso_vencimiento",
+             "fecha_fin_desde", "fecha_fin_hasta"].forEach(function (nombre) {
+                const campo = formularioFechas.elements.namedItem(nombre);
+                if (campo) estado[nombre] = campo.value;
+            });
+        }
+
+        const comboTotales = document.getElementById("filtroEmpresaTotales");
+        if (comboTotales) estado.empresaTotales = comboTotales.value;
+
+        const iframeGrafico = document.querySelector("#vista-vencimientos iframe");
+        if (iframeGrafico) {
+            try {
+                const urlGrafico = iframeGrafico.contentWindow.location.href;
+                if (urlGrafico && urlGrafico !== "about:blank") {
+                    estado.urlGrafico = urlGrafico;
+                }
+            } catch (error) {
+                // Si el navegador no permite leer el iframe, se conserva el estado previo.
+            }
+        }
+
+        try {
+            sessionStorage.setItem(CLAVE, JSON.stringify(estado));
+        } catch (error) {}
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const estado = leerEstado();
+        const parametros = new URLSearchParams(window.location.search);
+        const sincronizarMaestra = parametros.get("sincronizar_empresa") === "1";
+        const formularioFechas = document.getElementById("buscarFechasForm");
+
+        if (formularioFechas) {
+            if (sincronizarMaestra) {
+                const comboEmpresa = formularioFechas.elements.namedItem("empresa_vencimiento");
+                if (comboEmpresa) {
+                    comboEmpresa.value = parametros.get("empresa_vencimiento") || "";
+                }
+            } else {
+                ["empresa_vencimiento", "lineas_competidores", "numero_proceso_vencimiento",
+                 "fecha_fin_desde", "fecha_fin_hasta"].forEach(function (nombre) {
+                    const campo = formularioFechas.elements.namedItem(nombre);
+                    if (campo && estado[nombre] !== undefined) campo.value = estado[nombre];
+                });
+            }
+        }
+
+        const iframeGrafico = document.querySelector("#vista-vencimientos iframe");
+        if (iframeGrafico && sincronizarMaestra) {
+            const urlGrafico = new URL(iframeGrafico.src, window.location.origin);
+            urlGrafico.searchParams.set(
+                "empresa_grafico",
+                parametros.get("empresa_grafico") || ""
+            );
+            iframeGrafico.src = urlGrafico.toString();
+        } else if (
+            iframeGrafico &&
+            estado.urlGrafico &&
+            estado.urlGrafico.includes("empresa_grafico=")
+        ) {
+            iframeGrafico.src = estado.urlGrafico;
+        }
+
+        restaurarTotales();
+    });
+
+    // El combo de TOTALES se crea dinámicamente al abrir esa pestaña.
+    window.restaurarFiltroEmpresaTotales = restaurarTotales;
+})();
+</script>
+
+<script>
 document.addEventListener("DOMContentLoaded", function () {
 
     const formulario = document.getElementById("buscarFechasForm");
@@ -6572,6 +7023,111 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 </script>
+
+
+<script>
+// Ordenamiento de la tabla TOTALES POR EMPRESA.
+// Está en la página principal porque el parcial se carga mediante fetch + innerHTML
+// y los scripts incluidos dentro del parcial no se ejecutan.
+(function () {
+    const contenedor = document.getElementById("totales-contenido");
+    if (!contenedor || contenedor.dataset.ordenamientoDelegado === "1") return;
+    contenedor.dataset.ordenamientoDelegado = "1";
+
+    function obtenerNumero(celda) {
+        const texto = (celda?.innerText || "")
+            .trim()
+            .replace(/\s/g, "")
+            .replace(/\./g, "")
+            .replace(",", ".");
+        const numero = Number(texto);
+        return Number.isFinite(numero) ? numero : 0;
+    }
+
+    contenedor.addEventListener("click", function (evento) {
+        const encabezado = evento.target.closest(
+            ".totales-tabla thead th.encabezado-ordenable"
+        );
+        if (!encabezado || !contenedor.contains(encabezado)) return;
+
+        const tabla = encabezado.closest(".totales-tabla");
+        const tbody = tabla?.querySelector("tbody");
+        if (!tbody) return;
+
+        // Los encabezados de los importes están en la segunda fila.
+        // Como Empresa/CUIT/Procesos ocupan dos filas (rowspan),
+        // cellIndex no coincide con la posición real de las celdas del tbody.
+        // La columna real se calcula usando el índice del año:
+        // Empresa=0, CUIT=1, Procesos=2, Renglones=3,
+        // y desde allí dos columnas por cada año.
+        let columna = encabezado.cellIndex;
+
+        if (
+            encabezado.classList.contains("inicio-anio") ||
+            encabezado.classList.contains("fin-anio")
+        ) {
+            const indiceAnio = Number(encabezado.dataset.indice);
+            columna = 4 + (indiceAnio * 2);
+
+            if (encabezado.classList.contains("fin-anio")) {
+                columna += 1;
+            }
+        }
+
+        const tipo = encabezado.dataset.tipoOrden || "numero";
+        const ascendente = encabezado.dataset.orden !== "asc";
+
+        tabla.querySelectorAll("thead th.encabezado-ordenable").forEach(function (otro) {
+            otro.dataset.orden = "";
+            otro.classList.remove("asc", "desc");
+        });
+
+        encabezado.dataset.orden = ascendente ? "asc" : "desc";
+        encabezado.classList.add(ascendente ? "asc" : "desc");
+
+        const filas = Array.from(tbody.querySelectorAll("tr"))
+            .filter(fila => !fila.classList.contains("total-final"))
+            .filter(fila => fila.cells.length > columna);
+
+        filas.sort(function (a, b) {
+            let comparacion;
+            if (tipo === "texto") {
+                const textoA = (a.cells[columna].innerText || "").trim();
+                const textoB = (b.cells[columna].innerText || "").trim();
+                comparacion = textoA.localeCompare(textoB, "es", {
+                    sensitivity: "base",
+                    numeric: true
+                });
+            } else {
+                comparacion = obtenerNumero(a.cells[columna]) -
+                              obtenerNumero(b.cells[columna]);
+            }
+            return ascendente ? comparacion : -comparacion;
+        });
+
+        // La fila TOTAL no participa del ordenamiento y queda siempre primera.
+        filas.forEach(fila => tbody.appendChild(fila));
+    });
+})();
+</script>
+
+<style>
+#totales-contenido .totales-tabla th.encabezado-ordenable {
+    cursor: pointer;
+    user-select: none;
+}
+#totales-contenido .totales-tabla th.encabezado-ordenable::after {
+    content: " ↕";
+    color: #6c757d;
+    font-size: 11px;
+}
+#totales-contenido .totales-tabla th.encabezado-ordenable.asc::after {
+    content: " ▲";
+}
+#totales-contenido .totales-tabla th.encabezado-ordenable.desc::after {
+    content: " ▼";
+}
+</style>
 
 </body>
 

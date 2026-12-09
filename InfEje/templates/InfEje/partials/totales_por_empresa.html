@@ -7,26 +7,76 @@
         <div>{{ totales_empresas|length }} empresas</div>
     </div>
 
-    <!-- SELECTOR DE AÑOS -->
-    <div class="selector-anios">
-        <details id="selectorAnios">
-            <summary id="resumenAnios">Seleccionar años</summary>
-
-            <div class="selector-anios-opciones">
-                {% for anio in anios_totales %}
-                    <label>
-                        <input
-                            type="checkbox"
-                            class="check-anio"
-                            value="{{ anio }}"
-                            data-indice="{{ forloop.counter0 }}"
-                        >
-                        {{ anio }}
-                    </label>
+    <!-- FILTROS DE TOTALES: EMPRESA Y AÑOS -->
+    <div class="filtros-totales-unificados">
+        <div class="filtro-total-campo">
+            <label for="filtroEmpresaTotales">Empresa</label>
+            <select id="filtroEmpresaTotales">
+                <option value="">Todas las empresas</option>
+                {% for empresa in empresas_totales_filtro %}
+                    <option value="{{ empresa.id }}" {% if empresa_totales_id|stringformat:"s" == empresa.id|stringformat:"s" %}selected{% endif %}>{{ empresa.nombre }}</option>
                 {% endfor %}
+            </select>
+        </div>
+
+        <div class="filtro-total-campo">
+            <label for="selectorAnios">Años</label>
+            <div class="selector-anios">
+                <details id="selectorAnios">
+                    <summary id="resumenAnios">Seleccionar años</summary>
+                    <div class="selector-anios-opciones">
+                        {% for anio in anios_totales %}
+                            <label>
+                                <input type="checkbox" class="check-anio" value="{{ anio }}" data-indice="{{ forloop.counter0 }}">
+                                {{ anio }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </details>
             </div>
-        </details>
+        </div>
     </div>
+
+    <style>
+        .filtros-totales-unificados {
+            display: flex;
+            align-items: flex-end;
+            gap: 22px;
+            flex-wrap: wrap;
+            margin: 0 0 12px;
+            font-family: Arial, sans-serif;
+        }
+        .filtro-total-campo {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #212529;
+        }
+        .filtro-total-campo select,
+        .filtro-total-campo .selector-anios summary {
+            box-sizing: border-box;
+            height: 34px;
+            min-width: 320px;
+            padding: 6px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            background: #fff;
+            color: #212529;
+            font: 14px Arial, sans-serif;
+        }
+        .filtro-total-campo .selector-anios { margin: 0; }
+        .filtro-total-campo .selector-anios summary {
+            display: flex;
+            align-items: center;
+            min-width: 180px;
+            cursor: pointer;
+            list-style-position: inside;
+        }
+        .selector-anios-opciones { font-family: Arial, sans-serif; }
+    </style>
 
     <!-- TABLA DE TOTALES -->
     <div class="tabla-contenedor">
@@ -37,20 +87,15 @@
 
                 <!-- PRIMERA FILA DE ENCABEZADOS -->
                 <tr>
-                    <th rowspan="2">Empresa</th>
+                    <th rowspan="2" class="encabezado-ordenable" data-tipo-orden="texto">Empresa</th>
                     <th rowspan="2">CUIT</th>
 
-                    <th rowspan="2" class="col-procesos">
+                    <th rowspan="2" class="col-procesos encabezado-ordenable" data-tipo-orden="numero">
                         Procesos<br>distintos
                     </th>
 
-                    <th rowspan="2" class="col-renglones">
+                    <th rowspan="2" class="col-renglones encabezado-ordenable" data-tipo-orden="numero">
                         Procesos<br>Renglones
-                    </th>
-
-                    <!-- ACUMULADO HISTÓRICO -->
-                    <th colspan="2" class="numero">
-                        Todos los años
                     </th>
 
                     <!-- GRUPOS ANUALES -->
@@ -68,28 +113,21 @@
                 <!-- SEGUNDA FILA DE ENCABEZADOS -->
                 <tr>
 
-                    <!-- COLUMNAS FIJAS -->
-                    <th class="numero">
-                        Total licitado
-                    </th>
-
-                    <th class="numero">
-                        Total O/C
-                    </th>
-
                     <!-- COLUMNAS DE CADA AÑO -->
                     {% for anio in anios_totales %}
 
                         <th
-                            class="numero inicio-anio"
+                            class="numero inicio-anio encabezado-ordenable"
                             data-indice="{{ forloop.counter0 }}"
+                            title="Ordenar por Total licitado"
                         >
                             Total licitado
                         </th>
 
                         <th
-                            class="numero fin-anio"
+                            class="numero fin-anio encabezado-ordenable"
                             data-indice="{{ forloop.counter0 }}"
+                            title="Ordenar por Total O/C"
                         >
                             Total O/C
                         </th>
@@ -115,29 +153,18 @@
 
                         <td></td>
 
-                        <td class="numero col-procesos">
-                            <strong>
-                                {{ total_procesos_distintos }}
-                            </strong>
+                        <td
+                            class="numero col-procesos"
+                            data-procesos-por-anio="{{ procesos_totales_por_anio_json|escape }}"
+                        >
+                            <strong>{{ total_procesos_distintos }}</strong>
                         </td>
 
-                        <td class="numero col-renglones">
-                            <strong>
-                                {{ total_procesos_renglones }}
-                            </strong>
-                        </td>
-
-                        <!-- TODOS LOS AÑOS -->
-                        <td class="numero">
-                            <strong class="formato-importe">
-                                {{ total_ofertas|floatformat:2 }}
-                            </strong>
-                        </td>
-
-                        <td class="numero">
-                            <strong class="formato-importe">
-                                {{ total_oc|floatformat:2 }}
-                            </strong>
+                        <td
+                            class="numero col-renglones"
+                            data-renglones-por-anio="{{ renglones_totales_por_anio_json|escape }}"
+                        >
+                            <strong>{{ total_procesos_renglones }}</strong>
                         </td>
 
                         <!-- TOTALES POR AÑO -->
@@ -186,25 +213,18 @@
                             {{ total.cuit }}
                         </td>
 
-                        <td class="numero col-procesos">
+                        <td
+                            class="numero col-procesos"
+                            data-procesos-por-anio="{{ total.procesos_por_anio_json|escape }}"
+                        >
                             {{ total.procesos_distintos }}
                         </td>
 
-                        <td class="numero col-renglones">
+                        <td
+                            class="numero col-renglones"
+                            data-renglones-por-anio="{{ total.renglones_por_anio_json|escape }}"
+                        >
                             {{ total.procesos_renglones }}
-                        </td>
-
-                        <!-- ACUMULADOS DE TODOS LOS AÑOS -->
-                        <td class="numero">
-                            <span class="formato-importe">
-                                {{ total.total_licitado|floatformat:2 }}
-                            </span>
-                        </td>
-
-                        <td class="numero">
-                            <span class="formato-importe">
-                                {{ total.total_oc|floatformat:2 }}
-                            </span>
                         </td>
 
                         <!-- DETALLE ANUAL -->
@@ -250,5 +270,6 @@
         </table>
 
     </div>
+
 
 </div>
