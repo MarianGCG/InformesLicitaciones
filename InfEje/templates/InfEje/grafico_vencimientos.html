@@ -20,7 +20,7 @@ html, body { margin: 0 !important; padding: 0 !important; font-family: Arial, sa
 </head>
 
 <h2 style="margin:0 0 15px; font:700 20px Arial, sans-serif; line-height:1.2; color:#121315;">
-    VENCIMIENTOS DE CONTRATOS
+    VENCIMIENTOS DE CONTRATOS (incluye las licitaciones que intervinieron en los PROCESOS/ITEM que están por vencer en el mes)
 </h2>
 
 <form method="get" id="filtrosGrafico" style="
@@ -164,11 +164,9 @@ html, body { margin: 0 !important; padding: 0 !important; font-family: Arial, sa
                 font-weight:bold;
             "
         >
-            EXPORTAR WORD
+            {% if empresa_seleccionada %}EXPORTAR WORD - EMPRESA{% else %}EXPORTAR WORD - TODAS LAS EMPRESAS{% endif %}
         </button>
     </div>
-
-</form>
 </form>
 
 <script>
@@ -1027,12 +1025,116 @@ document.querySelectorAll(
     opacity:.8;
     cursor:wait !important;
 }
+#avisoWordGenerado {
+    position:fixed;
+    top:18px;
+    right:18px;
+    z-index:99999;
+    width:min(360px, calc(100vw - 36px));
+    padding:16px 18px;
+    background:#fff;
+    color:#202124;
+    border:1px solid #d9e2dc;
+    border-left:5px solid #23834b;
+    border-radius:10px;
+    box-shadow:0 8px 28px rgba(0,0,0,.20);
+    font-family:Arial,sans-serif;
+}
+#avisoWordGenerado .word-aviso-titulo {
+    font-size:15px;
+    font-weight:700;
+    margin:0 26px 6px 0;
+}
+#avisoWordGenerado .word-aviso-nombre {
+    font-size:13px;
+    color:#555;
+    overflow-wrap:anywhere;
+    margin-bottom:12px;
+}
+#avisoWordGenerado .word-aviso-acciones {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:12px;
+}
+#avisoWordGenerado .word-explorar {
+    border:0;
+    border-radius:6px;
+    padding:8px 12px;
+    background:#176b3a;
+    color:#fff;
+    cursor:pointer;
+    font-weight:600;
+    font-size:13px;
+}
+#avisoWordGenerado .word-cerrar {
+    position:absolute;
+    top:8px;
+    right:9px;
+    padding:3px 7px;
+    border:0;
+    background:transparent;
+    color:#666;
+    cursor:pointer;
+    font-size:18px;
+}
 </style>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const botonExportar = document.getElementById("btnExportarWordsEmpresas");
     if (!botonExportar) return;
+
+    function mostrarAvisoWord(nombreArchivo) {
+        const avisoAnterior = document.getElementById("avisoWordGenerado");
+        if (avisoAnterior) avisoAnterior.remove();
+
+        const aviso = document.createElement("div");
+        aviso.id = "avisoWordGenerado";
+        aviso.setAttribute("role", "status");
+        aviso.innerHTML = `
+            <button type="button" class="word-cerrar" aria-label="Cerrar aviso">×</button>
+            <div class="word-aviso-titulo">✓ Word generado y guardado correctamente</div>
+            <div class="word-aviso-nombre"></div>
+            <div class="word-aviso-acciones">
+                <button type="button" class="word-explorar">📁 Explorador</button>
+                <input type="file" class="word-selector-archivo"
+                       accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                       style="display:none">
+            </div>
+        `;
+        aviso.querySelector(".word-aviso-nombre").textContent = nombreArchivo;
+
+        const selectorWord = aviso.querySelector(".word-selector-archivo");
+        aviso.querySelector(".word-explorar").addEventListener("click", function () {
+            // Abre el cuadro nativo de Windows para buscar un archivo Word.
+            selectorWord.click();
+        });
+
+        selectorWord.addEventListener("change", function () {
+            const archivoElegido = selectorWord.files && selectorWord.files[0];
+            if (!archivoElegido) return;
+
+            // El navegador solo entrega el archivo a la página. No puede
+            // ordenar a Windows que lo abra en Microsoft Word.
+            const urlTemporal = URL.createObjectURL(archivoElegido);
+            const ventana = window.open(urlTemporal, "_blank");
+
+            if (!ventana) {
+                alert("El navegador bloqueó la apertura del archivo. Permití las ventanas emergentes e intentá nuevamente.");
+            } else {
+                alert("Se seleccionó: " + archivoElegido.name +
+                      "\n\nEl navegador intentará mostrar el documento. Para abrirlo en Microsoft Word, descargalo o abrilo desde el Explorador.");
+            }
+
+            selectorWord.value = "";
+        });
+
+        aviso.querySelector(".word-cerrar").addEventListener("click", function () {
+            aviso.remove();
+        });
+        document.body.appendChild(aviso);
+    }
 
     function obtenerCookie(nombre) {
         const prefijo = nombre + "=";
@@ -1047,27 +1149,36 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     botonExportar.addEventListener("click", async function () {
-        const comboEmpresa = document.getElementById("filtroEmpresaGrafico");
-        const empresaId = comboEmpresa ? comboEmpresa.value : "";
+        const filtroEmpresa = document.getElementById("filtroEmpresaGrafico");
+        const empresaId = filtroEmpresa ? String(filtroEmpresa.value || "") : "";
+        const exportarTodas = !empresaId;
 
-        if (!empresaId) {
-            alert("Primero seleccioná una empresa en el filtro Empresa. No se puede generar un único Word para 'Todas las empresas'.");
-            return;
+        // El límite de hasta 3 meses rige únicamente para "Todas las empresas".
+        // Para una empresa individual se permiten todos los meses seleccionados.
+        if (exportarTodas) {
+            const periodosSeleccionados = etiquetas.map(function (etiqueta) {
+                const partes = String(etiqueta).split("/");
+                if (partes.length !== 2) return NaN;
+                const mes = Number(partes[0]);
+                const anio = Number(partes[1]);
+                if (!Number.isInteger(mes) || mes < 1 || mes > 12 ||
+                    !Number.isInteger(anio) || anio < 1900) return NaN;
+                return anio * 12 + (mes - 1);
+            });
+
+            if (!periodosSeleccionados.length || periodosSeleccionados.some(Number.isNaN)) {
+                alert("Seleccioná al menos un mes válido para generar el Word.");
+                return;
+            }
+            if (periodosSeleccionados.length > 3) {
+                alert("Para generar el Word de todas las empresas podés seleccionar como máximo 3 meses.");
+                return;
+            }
         }
 
-        if (!window.showSaveFilePicker) {
-            alert(
-                "La ventana para elegir dónde guardar el Word está disponible en Chrome o Edge. " +
-                "Abrí el sistema en uno de esos navegadores."
-            );
-            return;
-        }
-
-        const registrosEmpresa = detalles.flat().filter(
-            registro => String(registro.empresa_id) === String(empresaId)
-        );
-        if (!registrosEmpresa.length) {
-            alert("La empresa seleccionada no tiene vencimientos con los filtros actuales.");
+        const registros = detalles.flat();
+        if (!registros.length) {
+            alert("No hay vencimientos para exportar con los filtros actuales.");
             return;
         }
 
@@ -1079,32 +1190,9 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const nombreEmpresa = registrosEmpresa[0].proveedor || `Empresa_${empresaId}`;
-        const nombreSeguro = nombreEmpresa
-            .replace(/[\\/:*?"<>|]+/g, "_")
-            .trim()
-            .replace(/[. ]+$/g, "");
-        const nombreArchivo = `${nombreSeguro || "Empresa"}_${empresaId}.docx`;
-
-        // El selector se abre directamente desde el clic del usuario para
-        // permitirle recorrer carpetas y elegir el destino del único Word.
-        let archivo;
-        try {
-            archivo = await window.showSaveFilePicker({
-                suggestedName: nombreArchivo,
-                types: [{
-                    description: "Documento Word",
-                    accept: {
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
-                    }
-                }]
-            });
-        } catch (error) {
-            if (error.name !== "AbortError") {
-                alert("No se pudo abrir la ventana para guardar el Word: " + error.message);
-            }
-            return;
-        }
+        const nombreArchivo = exportarTodas
+            ? "Vencimientos_Todas_las_Empresas.docx"
+            : "Vencimientos_" + (filtroEmpresa.options[filtroEmpresa.selectedIndex].text.split(" — ")[0].trim().replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, "_") || "Empresa") + ".docx";
 
         const textoOriginal = botonExportar.textContent;
         botonExportar.disabled = true;
@@ -1113,54 +1201,65 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const canvas = document.getElementById("graficoVencimientos");
 
-            // Para el Word aumentamos solamente la tipografía del gráfico.
-            // La vista habitual conserva los tamaños que ya tenía.
+            // Ampliar temporalmente la tipografía del gráfico para el documento.
             chartVencimientos.options.plugins.datalabels.font.size = 19;
             chartVencimientos.options.scales.x.ticks.font.size = 23;
             chartVencimientos.options.scales.y.ticks.font.size = 18;
             chartVencimientos.update("none");
-
             const imagenGrafico = canvas.toDataURL("image/png");
 
-            // Restaurar los tamaños originales en pantalla.
+            // Restaurar la tipografía habitual de la pantalla.
             chartVencimientos.options.plugins.datalabels.font.size = 15;
             chartVencimientos.options.scales.x.ticks.font.size = 19;
             chartVencimientos.options.scales.y.ticks.font.size = 15;
             chartVencimientos.update("none");
 
-            const datos = new FormData();
-            datos.append("empresa_id", empresaId);
-            datos.append("grafico", imagenGrafico);
-            datos.append("detalles_grafico", JSON.stringify(detalles.flat()));
-            anios.forEach(anio => datos.append("anios", anio));
-            datos.append("empresa_grafico", empresaId);
-            datos.append("periodos_grafico", JSON.stringify(etiquetas));
-
-            const respuesta = await fetch(
-                "{% url 'exportar_word_vencimientos_empresa' %}",
-                {
-                    method: "POST",
-                    headers: {
-                        "X-CSRFToken": obtenerCookie("csrftoken")
-                    },
-                    body: datos
-                }
-            );
-
-            if (!respuesta.ok) {
-                const error = await respuesta.json().catch(() => ({}));
-                throw new Error(error.error || "No se pudo generar el Word.");
+            // Enviar el POST como formulario HTML nativo.
+            // Django responde con el DOCX como attachment y Chrome lo incorpora
+            // al historial de Descargas, igual que en Seguimiento de Cartas.
+            let iframeDescarga = document.getElementById("iframeDescargaWordVencimientos");
+            if (!iframeDescarga) {
+                iframeDescarga = document.createElement("iframe");
+                iframeDescarga.id = "iframeDescargaWordVencimientos";
+                iframeDescarga.name = "iframeDescargaWordVencimientos";
+                iframeDescarga.style.display = "none";
+                document.body.appendChild(iframeDescarga);
             }
 
-            const blob = await respuesta.blob();
-            const writable = await archivo.createWritable({ keepExistingData: false });
-            await writable.write(blob);
-            await writable.close();
+            const formularioDescarga = document.createElement("form");
+            formularioDescarga.method = "POST";
+            formularioDescarga.action = "{% url 'exportar_word_vencimientos_empresa' %}";
+            formularioDescarga.target = "iframeDescargaWordVencimientos";
+            formularioDescarga.style.display = "none";
 
-            alert("¡Listo! El Word se guardó correctamente.");
+            function agregarCampo(nombre, valor) {
+                const campo = document.createElement("input");
+                campo.type = "hidden";
+                campo.name = nombre;
+                campo.value = valor;
+                formularioDescarga.appendChild(campo);
+            }
+
+            agregarCampo("csrfmiddlewaretoken", obtenerCookie("csrftoken"));
+            agregarCampo("empresa_id", exportarTodas ? "todas" : empresaId);
+            agregarCampo("grafico", imagenGrafico);
+            agregarCampo("detalles_grafico", JSON.stringify(registros));
+            agregarCampo("periodos_grafico", JSON.stringify(etiquetas));
+            anios.forEach(anio => agregarCampo("anios", anio));
+
+            document.body.appendChild(formularioDescarga);
+            formularioDescarga.submit();
+
+            // La respuesta de Django se descarga desde el iframe oculto;
+            // la pantalla actual permanece abierta.
+            setTimeout(function () {
+                formularioDescarga.remove();
+                botonExportar.disabled = false;
+                botonExportar.textContent = textoOriginal;
+            }, 2500);
+
         } catch (error) {
-            alert("No se pudo generar o guardar el Word: " + error.message);
-        } finally {
+            alert("No se pudo iniciar la descarga del Word: " + error.message);
             botonExportar.disabled = false;
             botonExportar.textContent = textoOriginal;
         }

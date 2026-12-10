@@ -98,24 +98,28 @@ def grafico_vencimientos(request):
     )
 
     # --------------------------------------------------------
-    # 2. REGISTROS ÚNICOS: PROCESO + RENGLÓN + APERTURA
+    # 2. CONSERVAR CADA MOVIMIENTO DE VENCIMIENTO
     # --------------------------------------------------------
+    # La identificación del movimiento conserva la clave original:
+    # PROCESO + RENGLÓN + FECHA DE APERTURA.
+    # La búsqueda de competidores, en cambio, se hace solamente por
+    # PROCESO + RENGLÓN, aunque la fecha de apertura sea distinta.
 
     registros_unicos = {}
 
     for registro in registros:
 
-        clave = (
+        clave_movimiento = (
             registro.numero_proceso,
             registro.numero_renglon,
             registro.fecha_apertura,
         )
 
-        if clave not in registros_unicos:
-            registros_unicos[clave] = registro
+        if clave_movimiento not in registros_unicos:
+            registros_unicos[clave_movimiento] = registro
 
     # --------------------------------------------------------
-    # 3. BUSCAR TODOS LOS PARTICIPANTES DE ESOS PROCESOS
+    # 3. BUSCAR TODOS LOS PARTICIPANTES POR PROCESO + RENGLÓN
     # --------------------------------------------------------
 
     procesos = {
@@ -123,14 +127,16 @@ def grafico_vencimientos(request):
         for clave in registros_unicos.keys()
     }
 
-    claves_validas = set(registros_unicos.keys())
+    claves_validas_competidores = {
+        (clave[0], clave[1])
+        for clave in registros_unicos.keys()
+    }
 
     todos_los_registros = (
         RegistroLicitacion.objects
         .filter(numero_proceso__in=procesos)
         .exclude(numero_renglon__isnull=True)
         .exclude(numero_renglon="")
-        .exclude(fecha_apertura__isnull=True)
         .select_related(
             "empresa_oferente",
             "empresa_proveedor",
@@ -141,16 +147,15 @@ def grafico_vencimientos(request):
 
     for registro in todos_los_registros:
 
-        clave = (
+        clave_competidores = (
             registro.numero_proceso,
             registro.numero_renglon,
-            registro.fecha_apertura,
         )
 
-        if clave not in claves_validas:
+        if clave_competidores not in claves_validas_competidores:
             continue
 
-        registros_por_clave.setdefault(clave, []).append(registro)
+        registros_por_clave.setdefault(clave_competidores, []).append(registro)
 
     # --------------------------------------------------------
     # 4. AGRUPAR LOS VENCIMIENTOS POR MES
@@ -161,7 +166,8 @@ def grafico_vencimientos(request):
 
     for clave, registro_adjudicado in registros_unicos.items():
 
-        participantes = registros_por_clave.get(clave, [])
+        clave_competidores = (clave[0], clave[1])
+        participantes = registros_por_clave.get(clave_competidores, [])
 
         empresas_participantes = {}
 
@@ -174,12 +180,10 @@ def grafico_vencimientos(request):
                 if empresa:
                     empresas_participantes[empresa.id] = empresa
 
-        # Filtro independiente de empresa y regla de inclusión:
-        # - Si la empresa seleccionada tiene OC, mostrar todos los participantes.
-        # - Si participó sin OC y otro participante tiene OC, mostrar solamente
-        #   el movimiento de la empresa seleccionada e indicar quién recibió la OC.
+        # Filtro independiente de empresa:
+        # si la empresa seleccionada participó en el proceso/renglón,
+        # mostrar siempre a todos los participantes, incluidos competidores.
         empresa_filtro = None
-        empresa_tiene_oc = False
         registro_oc_adjudicado = None
 
         registros_con_oc = [
@@ -217,37 +221,7 @@ def grafico_vencimientos(request):
             if empresa_filtro.id not in empresas_participantes:
                 continue
 
-            registros_empresa_en_clave = [
-                participante
-                for participante in participantes
-                if (
-                    participante.empresa_oferente_id == empresa_filtro.id
-                    or participante.empresa_proveedor_id == empresa_filtro.id
-                )
-            ]
-            empresa_tiene_oc = any(
-                bool((participante.numero_oc or "").strip())
-                for participante in registros_empresa_en_clave
-            )
-
-            if not empresa_tiene_oc and registros_con_oc:
-                # La empresa seleccionada participó, pero no fue adjudicada:
-                # conservar solamente su propia fila. En Adjudicado? se informa
-                # el nombre de la empresa que sí tiene la orden de compra.
-                empresas_a_mostrar = {
-                    empresa_filtro.id: empresa_filtro
-                }
-                adjudicado_solo_seleccionada = (
-                    empresa_adjudicada.nombre
-                    if empresa_adjudicada
-                    else "-"
-                )
-            else:
-                empresas_a_mostrar = empresas_participantes
-                adjudicado_solo_seleccionada = None
-        else:
-            empresas_a_mostrar = empresas_participantes
-            adjudicado_solo_seleccionada = None
+        empresas_a_mostrar = empresas_participantes
 
         fecha = registro_adjudicado.fecha_fin_contrato
         periodo = fecha.strftime("%Y-%m")
@@ -374,7 +348,10 @@ def grafico_vencimientos(request):
 @require_POST
 def exportar_word_vencimientos_empresa(request):
     try:
-        return _exportar_word_vencimientos_empresa(request)
+        # "todas" genera UN SOLO documento con una sección por empresa.
+        if request.POST.get("empresa_id", "").strip().lower() == "todas":
+            return _exportar_word_vencimientos_todas_empresas(request)
+        return _exportar_word_vencimientos_empresa_individual(request)
     except Exception:
         logger.exception(
             "ERROR AL GENERAR WORD DE VENCIMIENTOS"
@@ -388,7 +365,156 @@ def exportar_word_vencimientos_empresa(request):
         )
 
 
-def _exportar_word_vencimientos_empresa(request):
+def _exportar_word_vencimientos_todas_empresas(request):
+    """Genera un único Word reuniendo los informes de todas las empresas del gráfico."""
+    import copy
+    from types import SimpleNamespace
+    from django.http import QueryDict
+    from docx import Document
+
+    try:
+        detalles = json.loads(request.POST.get("detalles_grafico", "[]"))
+    except (TypeError, ValueError):
+        detalles = []
+
+    if not isinstance(detalles, list) or not detalles:
+        return JsonResponse(
+            {"ok": False, "error": "No hay vencimientos para incluir en el Word."},
+            status=400
+        )
+
+    # Validar nuevamente en el servidor: exactamente tres meses consecutivos.
+    try:
+        periodos = json.loads(request.POST.get("periodos_grafico", "[]"))
+        indices_periodos = []
+        for periodo in periodos:
+            partes = str(periodo).split("/")
+            if len(partes) != 2:
+                raise ValueError("Formato de mes inválido")
+            mes, anio = int(partes[0]), int(partes[1])
+            if mes < 1 or mes > 12 or anio < 1900:
+                raise ValueError("Mes o año inválido")
+            indices_periodos.append(anio * 12 + mes - 1)
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {"ok": False, "error": "No se pudieron validar los meses seleccionados."},
+            status=400
+        )
+
+    indices_ordenados = sorted(indices_periodos)
+    if (
+        len(indices_ordenados) != 3
+        or len(set(indices_ordenados)) != 3
+        or indices_ordenados[1] != indices_ordenados[0] + 1
+        or indices_ordenados[2] != indices_ordenados[1] + 1
+    ):
+        return JsonResponse(
+            {
+                "ok": False,
+                "error": "Para generar el Word tenés que seleccionar exactamente 3 meses consecutivos."
+            },
+            status=400
+        )
+
+    # Mantener el orden en que las empresas aparecen en los vencimientos.
+    empresas = []
+    empresas_vistas = set()
+    for registro in detalles:
+        empresa_id = registro.get("empresa_id")
+        if empresa_id in (None, ""):
+            continue
+        empresa_id = str(empresa_id)
+        if empresa_id not in empresas_vistas:
+            empresas_vistas.add(empresa_id)
+            empresas.append(empresa_id)
+
+    if not empresas:
+        return JsonResponse(
+            {"ok": False, "error": "No se encontraron empresas para exportar."},
+            status=400
+        )
+
+    documento_unico = None
+    for indice, empresa_id in enumerate(empresas):
+        post_empresa = QueryDict("", mutable=True)
+        post_empresa["empresa_id"] = empresa_id
+        post_empresa["grafico"] = request.POST.get("grafico", "")
+        post_empresa["detalles_grafico"] = json.dumps(detalles, ensure_ascii=False)
+        post_empresa["empresa_grafico"] = empresa_id
+        post_empresa["periodos_grafico"] = request.POST.get("periodos_grafico", "[]")
+        for anio in request.POST.getlist("anios"):
+            post_empresa.appendlist("anios", anio)
+        for anio in request.POST.getlist("anios_totales"):
+            post_empresa.appendlist("anios_totales", anio)
+
+        respuesta_empresa = _exportar_word_vencimientos_empresa_individual(
+            SimpleNamespace(POST=post_empresa)
+        )
+        if respuesta_empresa.status_code != 200:
+            return respuesta_empresa
+
+        documento_empresa = Document(BytesIO(respuesta_empresa.content))
+        if documento_unico is None:
+            documento_unico = documento_empresa
+            continue
+
+        # Cada empresa comienza en una página nueva dentro del mismo .docx.
+        documento_unico.add_page_break()
+        cuerpo_destino = documento_unico.element.body
+
+        # Copiar también las relaciones del documento (principalmente las
+        # imágenes del gráfico y de la tabla), actualizando sus rId.
+        mapa_relaciones = {}
+        for relacion in documento_empresa.part.rels.values():
+            if relacion.is_external:
+                nuevo_rid = documento_unico.part.relate_to(
+                    relacion.target_ref,
+                    relacion.reltype,
+                    is_external=True
+                )
+            else:
+                nuevo_rid = documento_unico.part.relate_to(
+                    relacion.target_part,
+                    relacion.reltype
+                )
+            mapa_relaciones[relacion.rId] = nuevo_rid
+
+        namespace_relaciones = (
+            "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+        )
+        for elemento in documento_empresa.element.body:
+            if elemento.tag.endswith("}sectPr"):
+                continue
+            elemento_copiado = copy.deepcopy(elemento)
+            for nodo in elemento_copiado.iter():
+                for atributo, valor in list(nodo.attrib.items()):
+                    if (
+                        atributo.startswith(namespace_relaciones)
+                        and valor in mapa_relaciones
+                    ):
+                        nodo.set(atributo, mapa_relaciones[valor])
+            cuerpo_destino.append(elemento_copiado)
+
+    buffer = BytesIO()
+    documento_unico.save(buffer)
+    buffer.seek(0)
+
+    respuesta = HttpResponse(
+        buffer.getvalue(),
+        content_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "wordprocessingml.document"
+        )
+    )
+    marca_tiempo = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    respuesta["Content-Disposition"] = (
+        'attachment; filename="Vencimientos_Todas_las_Empresas_'
+        f'{marca_tiempo}.docx"'
+    )
+    return respuesta
+
+
+def _exportar_word_vencimientos_empresa_individual(request):
 
 
     
@@ -450,32 +576,9 @@ def _exportar_word_vencimientos_empresa(request):
     except (ValueError, TypeError, Empresa.DoesNotExist):
         empresa_tabla = empresa
 
-    # Los meses llegan como MM/YYYY. La tabla usa solamente el año
-    # correspondiente al menor año-mes seleccionado (YYYYMM).
-    try:
-        periodos_grafico = json.loads(
-            request.POST.get("periodos_grafico", "[]")
-        )
-        if not isinstance(periodos_grafico, list):
-            periodos_grafico = []
-    except (TypeError, ValueError):
-        periodos_grafico = []
-
-    claves_periodos = []
-    for periodo in periodos_grafico:
-        try:
-            mes, anio = str(periodo).split("/", 1)
-            claves_periodos.append((int(anio), int(mes)))
-        except (TypeError, ValueError):
-            continue
-
-    if claves_periodos:
-        anio_menor, mes_menor = min(claves_periodos)
-        anios_totales = [anio_menor]
-    else:
-        # Respaldo si no llega la lista de períodos: tomar el año menor
-        # de las etiquetas del gráfico recibidas.
-        anios_totales = [min(anios)] if anios else []
+    # La tabla de totales muestra todos los años recibidos,
+    # ordenados del más reciente al más antiguo.
+    anios_totales = sorted((anio for anio in anios if anio >= 2026), reverse=True)
 
     if not anios_totales:
         return JsonResponse(
@@ -493,6 +596,56 @@ def _exportar_word_vencimientos_empresa(request):
             detalles_grafico = []
     except (TypeError, ValueError):
         detalles_grafico = []
+
+    # La tabla de competidores incluye solamente movimientos del primer
+    # mes (primera barra) del gráfico exportado.
+    try:
+        periodos_grafico = json.loads(
+            request.POST.get("periodos_grafico", "[]")
+        )
+        primer_periodo_competidores = (
+            str(periodos_grafico[0]).strip()
+            if isinstance(periodos_grafico, list) and periodos_grafico
+            else ""
+        )
+    except (TypeError, ValueError):
+        primer_periodo_competidores = ""
+
+    if primer_periodo_competidores:
+        try:
+            mes_competidores, anio_competidores = map(
+                int, primer_periodo_competidores.split("/")
+            )
+            periodo_competidores = (mes_competidores, anio_competidores)
+        except (TypeError, ValueError):
+            periodo_competidores = None
+
+        if periodo_competidores:
+            detalles_primer_mes = []
+            for registro in detalles_grafico:
+                fecha_fin_texto = str(registro.get("fecha_fin", "")).strip()
+                if not fecha_fin_texto:
+                    continue
+                try:
+                    fecha_fin = datetime.strptime(
+                        fecha_fin_texto, "%d/%m/%Y"
+                    )
+                except ValueError:
+                    continue
+
+                if (
+                    fecha_fin.month,
+                    fecha_fin.year
+                ) == periodo_competidores:
+                    detalles_primer_mes.append(registro)
+
+            detalles_grafico = detalles_primer_mes
+
+    etiqueta_competidores = (
+        primer_periodo_competidores
+        if primer_periodo_competidores
+        else "sin período"
+    )
 
     # --------------------------------------------------------
     # DATOS DE LA EMPRESA
@@ -570,8 +723,15 @@ def _exportar_word_vencimientos_empresa(request):
             registro.id or 0,
         )
 
-    # Procesos y renglones: mismo criterio de deduplicación que la pestaña.
-    seleccionados_clave_totales = {}
+    # --------------------------------------------------------
+    # CALCULAR LOS TOTALES POR AÑO
+    # Cada año tendrá su propia fila en la tabla.
+    # --------------------------------------------------------
+    seleccionados_por_anio = {
+        anio: {}
+        for anio in anios_totales
+    }
+
     for registro in registros_totales:
         if not registro.numero_proceso or not registro.numero_renglon:
             continue
@@ -587,7 +747,7 @@ def _exportar_word_vencimientos_empresa(request):
             if registro.fecha_apertura
             else None
         )
-        if anio_registro not in anios_totales:
+        if anio_registro not in seleccionados_por_anio:
             continue
 
         clave = (
@@ -596,39 +756,53 @@ def _exportar_word_vencimientos_empresa(request):
             registro.numero_renglon,
             anio_registro,
         )
-        anterior = seleccionados_clave_totales.get(clave)
+        seleccionados = seleccionados_por_anio[anio_registro]
+        anterior = seleccionados.get(clave)
+
         if (
             anterior is None
             or peso_registro_word(registro) > peso_registro_word(anterior)
         ):
-            seleccionados_clave_totales[clave] = registro
+            seleccionados[clave] = registro
 
-    procesos_distintos = {
-        registro.numero_proceso
-        for registro in seleccionados_clave_totales.values()
-    }
-    procesos_renglones = {
-        (registro.numero_proceso, registro.numero_renglon)
-        for registro in seleccionados_clave_totales.values()
-    }
+    # Cantidad de procesos y de combinaciones proceso + renglón por año.
+    metricas_por_anio = {}
 
-    # Total licitado: sumar todas las ofertas de la empresa, como en la pestaña.
-    licitado_por_anio = {
-        anio: Decimal("0") for anio in anios_totales
-    }
+    for anio in anios_totales:
+        registros_anio = seleccionados_por_anio[anio].values()
+
+        procesos_distintos = {
+            registro.numero_proceso
+            for registro in registros_anio
+        }
+        procesos_renglones = {
+            (registro.numero_proceso, registro.numero_renglon)
+            for registro in registros_anio
+        }
+
+        metricas_por_anio[anio] = {
+            "procesos": len(procesos_distintos),
+            "renglones": len(procesos_renglones),
+            "licitado": Decimal("0"),
+            "oc": Decimal("0"),
+        }
+
+    # Total licitado: conservar el criterio actual de sumar las ofertas
+    # de la empresa, discriminadas por año de apertura.
     for registro in registros_totales:
         if (
             registro.empresa_oferente_id == empresa_tabla.id
             and registro.fecha_apertura
-            and registro.fecha_apertura.year in anios_totales
+            and registro.fecha_apertura.year in metricas_por_anio
             and registro.precio_total_oferta is not None
         ):
-            licitado_por_anio[registro.fecha_apertura.year] += (
+            metricas_por_anio[registro.fecha_apertura.year]["licitado"] += (
                 registro.precio_total_oferta
             )
 
-    # Total O/C: deduplicar por empresa + proceso + renglón + número de OC.
+    # Total O/C: deduplicar por empresa + proceso + renglón + OC + año.
     ocs_unicas_totales = {}
+
     for registro in registros_totales:
         if not (
             registro.empresa_proveedor_id == empresa_tabla.id
@@ -636,7 +810,7 @@ def _exportar_word_vencimientos_empresa(request):
             and registro.numero_proceso
             and registro.numero_renglon
             and registro.fecha_apertura
-            and registro.fecha_apertura.year in anios_totales
+            and registro.fecha_apertura.year in metricas_por_anio
         ):
             continue
 
@@ -645,20 +819,19 @@ def _exportar_word_vencimientos_empresa(request):
             registro.numero_proceso,
             registro.numero_renglon,
             registro.numero_oc,
+            registro.fecha_apertura.year,
         )
         anterior = ocs_unicas_totales.get(clave_oc)
+
         if (
             anterior is None
             or peso_registro_word(registro) > peso_registro_word(anterior)
         ):
             ocs_unicas_totales[clave_oc] = registro
 
-    oc_por_anio = {
-        anio: Decimal("0") for anio in anios_totales
-    }
     for registro in ocs_unicas_totales.values():
         if registro.precio_total_compra is not None:
-            oc_por_anio[registro.fecha_apertura.year] += (
+            metricas_por_anio[registro.fecha_apertura.year]["oc"] += (
                 registro.precio_total_compra
             )
 
@@ -672,88 +845,68 @@ def _exportar_word_vencimientos_empresa(request):
 
     # --------------------------------------------------------
     # TABLA DE TOTALES COMO IMAGEN
-    # Así se conserva el diseño visual y las columnas agrupadas
-    # por año, sin que Word cambie anchos ni saltos de línea.
+    # Una fila por año y las métricas en columnas.
     # --------------------------------------------------------
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
-    valores_anuales = []
-    for anio in anios_totales:
-        valores_anuales.extend([
-            formato_importe_word(licitado_por_anio[anio]),
-            formato_importe_word(oc_por_anio[anio]),
-        ])
-
     nombre_empresa_tabla = (empresa_tabla.nombre or "").strip()
-    # Limitar el ancho visual del nombre para que no invada la columna CUIT.
-    import textwrap
-    nombre_empresa_tabla = "\n".join(
-        textwrap.wrap(
-            nombre_empresa_tabla,
-            width=24,
-            break_long_words=False,
-            break_on_hyphens=False
-        )
-    ) or nombre_empresa_tabla
+    cuit_empresa_tabla = str(empresa_tabla.cuit or "")
 
-    datos_empresa = [
-        nombre_empresa_tabla,
-        str(empresa_tabla.cuit or ""),
-        str(len(procesos_distintos)),
-        str(len(procesos_renglones)),
-        *valores_anuales,
-    ]
-
-    encabezados_fijos = [
-        "Empresa",
-        "CUIT",
+    encabezados_totales = [
+        "Año",
         "Procesos\ndistintos",
         "Procesos\nRenglones",
+        "Total\nlicitado",
+        "Total O/C",
     ]
 
-    # Columnas más compactas para que la tabla no se extienda
-    # innecesariamente a lo ancho de la hoja.
-    # Dar más espacio al nombre de la empresa y mantener suficiente
-    # ancho para CUIT, cantidades e importes.
-    # La columna Empresa necesita más espacio para mostrar el nombre completo.
-    anchos = [3.00, 1.05, 0.82, 0.90]
-    anchos.extend([1.48] * (2 * len(anios_totales)))
+    # Anchos de columnas: Año, cantidades e importes.
+    anchos = [0.85, 1.15, 1.30, 1.55, 1.55]
     ancho_total = sum(anchos)
 
-    # La imagen se genera en un lienzo más angosto y más alto
-    # para permitir tipografía grande y legible al insertarla en Word.
-    alto_figura = 1.90
+    # No mostrar años sin actividad: todos sus indicadores están en cero.
+    anios_totales_con_datos = [
+        anio
+        for anio in anios_totales
+        if any((
+            metricas_por_anio[anio]["procesos"],
+            metricas_por_anio[anio]["renglones"],
+            metricas_por_anio[anio]["licitado"],
+            metricas_por_anio[anio]["oc"],
+        ))
+    ]
+
+    cantidad_filas = len(anios_totales_con_datos) + 1  # encabezado + años con datos
+    alto_fila = 0.34
+    alto_figura = max(1.35, cantidad_filas * alto_fila)
+
     fig, ax = plt.subplots(
         figsize=(8.5, alto_figura),
         dpi=240
     )
     ax.set_xlim(0, ancho_total)
-    ax.set_ylim(0, 1)
+    ax.set_ylim(0, cantidad_filas)
     ax.axis("off")
-
-    # Alturas de las cuatro franjas:
-    # encabezado de años, subencabezado, TOTAL y empresa.
-    alturas = [0.24, 0.28, 0.40]
-    y_superior = 1.0
-    x_posiciones = [0]
-    for ancho in anchos:
-        x_posiciones.append(x_posiciones[-1] + ancho)
 
     gris = "#F1F3F5"
     borde = "#222222"
 
-    def dibujar_celda(x, y, ancho, alto, texto="", negrita=False,
-                      tamano=10.5, alinear="center", fondo="white"):
+    def dibujar_celda_totales(
+        x, y, ancho, alto, texto="",
+        negrita=False, tamano=10.5,
+        alinear="center", fondo="white"
+    ):
         ax.add_patch(Rectangle(
             (x, y), ancho, alto,
             facecolor=fondo,
             edgecolor=borde,
             linewidth=0.65
         ))
-        margen = 0.10
+
+        margen = 0.08
         if alinear == "left":
             tx = x + margen
             ha = "left"
@@ -770,60 +923,57 @@ def _exportar_word_vencimientos_empresa(request):
             fontsize=tamano,
             fontweight="bold" if negrita else "normal",
             color="#111111",
-            linespacing=1.15,
+            linespacing=1.10,
             wrap=True
         )
 
-    # Encabezados fijos ocupan las dos filas superiores.
-    y_encabezado = 1.0 - alturas[0] - alturas[1]
-    for i, texto in enumerate(encabezados_fijos):
-        dibujar_celda(
-            x_posiciones[i],
+    x_posiciones = [0]
+    for ancho in anchos:
+        x_posiciones.append(x_posiciones[-1] + ancho)
+
+    # Encabezado.
+    y_encabezado = cantidad_filas - 1
+    for indice, encabezado in enumerate(encabezados_totales):
+        dibujar_celda_totales(
+            x_posiciones[indice],
             y_encabezado,
-            anchos[i],
-            alturas[0] + alturas[1],
-            texto,
+            anchos[indice],
+            1,
+            encabezado,
             negrita=True,
-            tamano=10.5,
-            alinear="left" if i < 2 else "center",
+            tamano=10,
             fondo=gris
         )
 
-    # Encabezados agrupados por año y sus dos subcolumnas.
-    for indice, anio in enumerate(anios_totales):
-        columna = 4 + indice * 2
-        x = x_posiciones[columna]
-        ancho_grupo = anchos[columna] + anchos[columna + 1]
-        dibujar_celda(
-            x, 1.0 - alturas[0],
-            ancho_grupo, alturas[0],
-            str(anio), negrita=True, tamano=10, fondo=gris
-        )
-        dibujar_celda(
-            x, y_encabezado,
-            anchos[columna], alturas[1],
-            "Total\nlicitado", negrita=True, tamano=10.5, fondo=gris
-        )
-        dibujar_celda(
-            x_posiciones[columna + 1], y_encabezado,
-            anchos[columna + 1], alturas[1],
-            "Total O/C", negrita=True, tamano=10.5, fondo=gris
-        )
+    # Una fila por año, de más reciente a más antiguo.
+    for indice_fila, anio in enumerate(anios_totales_con_datos):
+        y_fila = cantidad_filas - 2 - indice_fila
+        metrica = metricas_por_anio[anio]
 
-    # Una sola fila de datos: la empresa seleccionada.
-    # Se elimina TOTAL porque repetía exactamente los mismos valores.
-    y_empresa = y_encabezado - alturas[2]
+        valores_fila = [
+            str(anio),
+            str(metrica["procesos"]),
+            str(metrica["renglones"]),
+            formato_importe_word(metrica["licitado"]),
+            formato_importe_word(metrica["oc"]),
+        ]
 
-    for i, valor in enumerate(datos_empresa):
-        dibujar_celda(
-            x_posiciones[i], y_empresa, anchos[i], alturas[2],
-            valor, negrita=False,
-            tamano=8.5 if i == 1 else (10 if i >= 4 else 11),
-            alinear="left" if i == 0 else ("right" if i >= 2 else "center")
-        )
+        for indice_columna, valor in enumerate(valores_fila):
+            dibujar_celda_totales(
+                x_posiciones[indice_columna],
+                y_fila,
+                anchos[indice_columna],
+                1,
+                valor,
+                negrita=(indice_columna == 0),
+                tamano=10,
+                alinear="center" if indice_columna == 0 else "right"
+            )
 
-    ax.set_ylim(y_empresa, 1.0)
-    fig.subplots_adjust(left=0.005, right=0.995, top=0.98, bottom=0.02)
+    ax.set_ylim(0, cantidad_filas)
+    fig.subplots_adjust(
+        left=0.005, right=0.995, top=0.98, bottom=0.02
+    )
 
     imagen_tabla = BytesIO()
     fig.savefig(
@@ -836,6 +986,24 @@ def _exportar_word_vencimientos_empresa(request):
     )
     plt.close(fig)
     imagen_tabla.seek(0)
+
+    # El CUIT queda debajo del nombre de la empresa, fuera de la tabla.
+    parrafo_cuit = documento.add_paragraph()
+    parrafo_cuit.paragraph_format.space_before = Pt(0)
+    parrafo_cuit.paragraph_format.space_after = Pt(4)
+    run_cuit = parrafo_cuit.add_run(f"CUIT: {cuit_empresa_tabla}")
+    run_cuit.font.name = "Arial"
+    run_cuit.font.size = Pt(9)
+
+    subtitulo_totales = documento.add_heading(
+        "TOTALES Licitados y con Orden Compra.", level=2
+    )
+    subtitulo_totales.paragraph_format.space_before = Pt(4)
+    subtitulo_totales.paragraph_format.space_after = Pt(3)
+    for run in subtitulo_totales.runs:
+        run.font.name = "Arial"
+        run.font.size = Pt(11)
+        run.bold = True
 
     parrafo_tabla = documento.add_paragraph()
     parrafo_tabla.paragraph_format.space_before = Pt(0)
@@ -856,8 +1024,15 @@ def _exportar_word_vencimientos_empresa(request):
     subtitulo_grafico = documento.add_heading(
         "VENCIMIENTOS DE CONTRATOS", level=2
     )
+    # El texto aclaratorio va debajo, en la misma línea de párrafo,
+    # con interlineado simple y sin espacio adicional entre líneas.
+    subtitulo_grafico.add_run().add_break()
+    aclaracion_grafico = subtitulo_grafico.add_run(
+        "(incluye las licitaciones que intervinieron en los PROCESOS/ITEM que están por vencer en el mes)"
+    )
     subtitulo_grafico.paragraph_format.space_before = Pt(10)
     subtitulo_grafico.paragraph_format.space_after = Pt(4)
+    subtitulo_grafico.paragraph_format.line_spacing = 1.0
     for run in subtitulo_grafico.runs:
         run.font.name = "Arial"
         run.font.size = Pt(11)
@@ -874,36 +1049,81 @@ def _exportar_word_vencimientos_empresa(request):
 
     # --------------------------------------------------------
     # TABLA DE COMPETIDORES PARA LOS PROCESOS DE ESTA EMPRESA
+    # Agrupada por PROCESO + ITEM con celdas combinadas verticalmente.
     # --------------------------------------------------------
     claves_empresa = {
-        (str(registro.get("proceso", "")),
-         str(registro.get("renglon", "")),
-         str(registro.get("fecha_fin", "")))
-        for registro in detalles_grafico
-        if str(registro.get("empresa_id", "")) == str(empresa.id)
-    }
-
-    competidores = []
-    claves_agregadas = set()
-    for registro in detalles_grafico:
-        clave = (
+        (
             str(registro.get("proceso", "")),
             str(registro.get("renglon", "")),
             str(registro.get("fecha_fin", "")),
         )
-        if clave not in claves_empresa:
+        for registro in detalles_grafico
+        if str(registro.get("empresa_id", "")) == str(empresa.id)
+    }
+
+    # Primero reunimos los registros de cada movimiento de la empresa.
+    # La fecha_fin identifica el movimiento que se está incluyendo; luego
+    # las filas se agrupan visualmente por Proceso + Item.
+    competidores_por_movimiento = []
+    claves_agregadas = set()
+
+    for registro in detalles_grafico:
+        clave_movimiento = (
+            str(registro.get("proceso", "")),
+            str(registro.get("renglon", "")),
+            str(registro.get("fecha_fin", "")),
+        )
+        if clave_movimiento not in claves_empresa:
             continue
+
         clave_fila = (
             str(registro.get("empresa_id", "")),
-            *clave,
+            *clave_movimiento,
         )
         if clave_fila in claves_agregadas:
             continue
+
         claves_agregadas.add(clave_fila)
-        competidores.append(registro)
+        competidores_por_movimiento.append(registro)
+
+    # Orden solicitado:
+    # 1) Fecha de vencimiento, 2) Comprador, 3) Proceso, 4) Item.
+    # Las fechas se convierten para ordenar cronológicamente y el Item
+    # se ordena numéricamente cuando corresponde.
+    def clave_orden_competidor(registro):
+        fecha_texto = str(registro.get("fecha_fin", "") or "").strip()
+        try:
+            fecha_orden = datetime.strptime(fecha_texto, "%d/%m/%Y")
+        except (TypeError, ValueError):
+            fecha_orden = datetime.max
+
+        comprador = str(registro.get("comprador", "") or "").strip().casefold()
+        proceso = str(registro.get("proceso", "") or "").strip().casefold()
+        item_texto = str(registro.get("renglon", "") or "").strip()
+        try:
+            item_orden = (0, int(item_texto))
+        except ValueError:
+            item_orden = (1, item_texto.casefold())
+
+        return fecha_orden, comprador, proceso, item_orden
+
+    competidores_por_movimiento.sort(key=clave_orden_competidor)
+
+    # Cada grupo visual corresponde a una combinación de Fecha,
+    # Comprador, Proceso e Item, para que las celdas combinadas
+    # respeten exactamente el orden solicitado.
+    grupos_competidores = {}
+    for registro in competidores_por_movimiento:
+        clave_grupo = (
+            str(registro.get("fecha_fin", "") or "").strip(),
+            str(registro.get("comprador", "") or "").strip(),
+            str(registro.get("proceso", "") or "").strip(),
+            str(registro.get("renglon", "") or "").strip(),
+        )
+        grupos_competidores.setdefault(clave_grupo, []).append(registro)
 
     subtitulo_competidores = documento.add_heading(
-        "COMPETIDORES", level=2
+        f"COMPETIDORES de {etiqueta_competidores}", level=2
     )
     subtitulo_competidores.paragraph_format.space_before = Pt(8)
     subtitulo_competidores.paragraph_format.space_after = Pt(4)
@@ -919,12 +1139,11 @@ def _exportar_word_vencimientos_empresa(request):
     tabla_competidores.alignment = WD_TABLE_ALIGNMENT.LEFT
     tabla_competidores.autofit = False
 
-    # Anchos definitivos de las seis columnas (pulgadas).
-    anchos_competidores = [2.50, 1.60, 1.10, 1.15, 0.30, 0.65]
+    # Anchos definitivos de las seis columnas (pulgadas). La tabla usa 7,40 pulgadas en total y no se estira al ancho de página.
+    anchos_competidores = [2.05, 1.10, 0.40, 0.85, 1.15, 1.85]
 
     propiedades_tabla = tabla_competidores._tbl.tblPr
 
-    # Fijar el ancho total para evitar que Word redistribuya las columnas.
     ancho_total_competidores = sum(anchos_competidores)
     ancho_tabla_xml = propiedades_tabla.find(qn("w:tblW"))
     if ancho_tabla_xml is None:
@@ -936,7 +1155,6 @@ def _exportar_word_vencimientos_empresa(request):
     )
     ancho_tabla_xml.set(qn("w:type"), "dxa")
 
-    # Alinear a la izquierda, sin centrar ni justificar la tabla.
     justificacion = propiedades_tabla.find(qn("w:jc"))
     if justificacion is None:
         justificacion = OxmlElement("w:jc")
@@ -954,7 +1172,6 @@ def _exportar_word_vencimientos_empresa(request):
     ):
         columna.width = Inches(ancho)
 
-    # Fijar el ancho de cada columna en tblGrid.
     grid = tabla_competidores._tbl.tblGrid
     for grid_col, ancho in zip(grid.gridCol_lst, anchos_competidores):
         grid_col.set(qn("w:w"), str(int(Inches(ancho).twips)))
@@ -971,38 +1188,98 @@ def _exportar_word_vencimientos_empresa(request):
 
     titulos_competidores = [
         "Comprador",
-        "Licitó",
-        "Adjudicado",
         "Proceso",
-        "Renglón",
-        "Fecha fin contrato",
+        "Item",
+        "Fecha Vencimiento",
+        "Adjudicado",
+        "Licitó",
     ]
-    for indice, texto in enumerate(titulos_competidores):
+    for indice, titulo in enumerate(titulos_competidores):
         celda = tabla_competidores.rows[0].cells[indice]
-        celda.text = texto
+        celda.text = titulo
         fijar_ancho_celda(celda, anchos_competidores[indice])
         celda.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
 
-    for registro in competidores:
-        celdas = tabla_competidores.add_row().cells
-        valores = [
-            registro.get("comprador", ""),
-            str(registro.get("proveedor", "") or "")[:16],
-            registro.get("adjudicado", ""),
-            registro.get("proceso", ""),
-            registro.get("renglon", ""),
-            registro.get("fecha_fin", ""),
-        ]
-        for indice, valor in enumerate(valores):
-            celdas[indice].text = str(valor or "")
-            fijar_ancho_celda(celdas[indice], anchos_competidores[indice])
-            celdas[indice].vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    # Creamos una fila por empresa participante. Las primeras cinco
+    # columnas se fusionan verticalmente dentro de cada Proceso + Item.
+    for clave_grupo, registros_grupo in grupos_competidores.items():
+        primera_fila_grupo = len(tabla_competidores.rows)
+
+        for registro in registros_grupo:
+            celdas = tabla_competidores.add_row().cells
+            valores = [
+                registro.get("comprador", ""),
+                registro.get("proceso", ""),
+                registro.get("renglon", ""),
+                registro.get("fecha_fin", ""),
+                registro.get("adjudicado", ""),
+                (
+                    str(registro.get("proveedor", "") or "")[:19] + "..."
+                    if len(str(registro.get("proveedor", "") or "")) > 22
+                    else str(registro.get("proveedor", "") or "")
+                ),
+            ]
+
+            for indice, valor in enumerate(valores):
+                celdas[indice].text = str(valor or "")
+                fijar_ancho_celda(
+                    celdas[indice],
+                    anchos_competidores[indice]
+                )
+                celdas[indice].vertical_alignment = (
+                    WD_CELL_VERTICAL_ALIGNMENT.CENTER
+                )
+
+        ultima_fila_grupo = len(tabla_competidores.rows) - 1
+
+        if ultima_fila_grupo > primera_fila_grupo:
+            for indice_columna in range(5):
+                celda_superior = tabla_competidores.cell(
+                    primera_fila_grupo, indice_columna
+                )
+
+                # Al fusionar, python-docx conserva el texto de todas las
+                # celdas involucradas. Limpiamos las inferiores para que
+                # el dato aparezca una sola vez en la celda combinada.
+                for indice_fila in range(
+                    primera_fila_grupo + 1,
+                    ultima_fila_grupo + 1
+                ):
+                    tabla_competidores.cell(
+                        indice_fila, indice_columna
+                    ).text = ""
+
+                celda_inferior = tabla_competidores.cell(
+                    ultima_fila_grupo, indice_columna
+                )
+                celda_superior.merge(celda_inferior)
 
     for indice_fila, fila in enumerate(tabla_competidores.rows):
+        # La altura queda automática: Word calcula una sola línea cuando
+        # el nombre entra en el ancho de la celda, sin reservar espacio extra.
+        fila.height = None
+        fila.height_rule = None
+
         for celda in fila.cells:
+            # Márgenes verticales pequeños y uniformes para evitar que
+            # una fila quede visualmente más alta que las demás.
+            propiedades_celda = celda._tc.get_or_add_tcPr()
+            margenes = propiedades_celda.first_child_found_in("w:tcMar")
+            if margenes is None:
+                margenes = OxmlElement("w:tcMar")
+                propiedades_celda.append(margenes)
+            for lado in ("top", "bottom"):
+                margen = margenes.find(qn(f"w:{lado}"))
+                if margen is None:
+                    margen = OxmlElement(f"w:{lado}")
+                    margenes.append(margen)
+                margen.set(qn("w:w"), "25")
+                margen.set(qn("w:type"), "dxa")
+
             for parrafo in celda.paragraphs:
                 parrafo.paragraph_format.space_before = Pt(0)
                 parrafo.paragraph_format.space_after = Pt(0)
+                parrafo.paragraph_format.line_spacing = 1.0
                 for run in parrafo.runs:
                     run.font.name = "Arial"
                     run.font.size = Pt(7)
@@ -1019,7 +1296,7 @@ def _exportar_word_vencimientos_empresa(request):
                             "docx.shared", fromlist=["RGBColor"]
                         ).RGBColor(255, 255, 255)
 
-    if not competidores:
+    if not competidores_por_movimiento:
         fila_sin_datos = tabla_competidores.add_row().cells
         fila_sin_datos[0].merge(fila_sin_datos[5]).text = (
             "No hay competidores para los procesos incluidos en el gráfico."
@@ -1034,7 +1311,8 @@ def _exportar_word_vencimientos_empresa(request):
         "_",
         empresa.nombre or f"Empresa_{empresa.id}"
     ).strip(" ._")
-    nombre_archivo = f"{nombre}.docx"
+    marca_tiempo = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    nombre_archivo = f"{nombre}_{marca_tiempo}.docx"
 
     respuesta = HttpResponse(
         buffer.getvalue(),
@@ -2743,8 +3021,11 @@ def totales_por_empresa(request):
     # REGISTROS CON LOS FILTROS COMPARTIDOS
     # ----------------------------------------------------
 
+    # Los totales se calculan únicamente con información desde 2026.
     registros_para_totales = list(
-        registros_para_totales.select_related(
+        registros_para_totales.filter(
+            fecha_apertura__year__gte=2026
+        ).select_related(
             "lote",
             "empresa_oferente",
             "empresa_proveedor",
