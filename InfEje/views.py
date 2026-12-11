@@ -533,21 +533,6 @@ def _exportar_word_vencimientos_empresa_individual(request):
             status=400
         )
 
-    try:
-        anios = sorted({
-            int(anio)
-            for anio in request.POST.getlist("anios")
-            if str(anio).isdigit()
-        })
-    except (TypeError, ValueError):
-        anios = []
-
-    if not anios:
-        return JsonResponse(
-            {"ok": False, "error": "No se recibieron años para incluir."},
-            status=400
-        )
-
     imagen_data = request.POST.get("grafico", "")
     if not imagen_data.startswith("data:image/png;base64,"):
         return JsonResponse(
@@ -575,16 +560,6 @@ def _exportar_word_vencimientos_empresa_individual(request):
         )
     except (ValueError, TypeError, Empresa.DoesNotExist):
         empresa_tabla = empresa
-
-    # La tabla de totales muestra todos los años recibidos,
-    # ordenados del más reciente al más antiguo.
-    anios_totales = sorted((anio for anio in anios if anio >= 2026), reverse=True)
-
-    if not anios_totales:
-        return JsonResponse(
-            {"ok": False, "error": "No se pudo determinar el año de la tabla de totales."},
-            status=400
-        )
 
     # Detalles del gráfico: se usan para reconstruir la tabla de
     # competidores con exactamente los meses y filtros exportados.
@@ -680,20 +655,27 @@ def _exportar_word_vencimientos_empresa_individual(request):
 
     # --------------------------------------------------------
     # TABLA DE TOTALES POR EMPRESA
-    # Replica la lógica de totales_por_empresa y sus filtros.
+    # Reproduce los mismos criterios de totales_por_empresa:
+    # - datos desde 2026;
+    # - procesos/renglones deduplicados por empresa + proceso
+    #   + renglón + año, conservando el registro más reciente;
+    # - Total licitado: suma todas las ofertas de la empresa oferente;
+    # - Total O/C: deduplica por empresa + proceso + renglón + OC.
     # --------------------------------------------------------
     registros_totales = list(
         RegistroLicitacion.objects.filter(
             Q(cuit_oferente=empresa_tabla.cuit)
-            | Q(cuit_proveedor=empresa_tabla.cuit)
+            | Q(cuit_proveedor=empresa_tabla.cuit),
+            fecha_apertura__year__gte=2026,
         ).select_related(
             "lote", "empresa_oferente", "empresa_proveedor"
         )
     )
 
     hoy = datetime.now().date()
-    def fecha_del_nombre_lote_word(nombre_lote):
-        match = re.search(r"(\d{4}-\d{2}-\d{2})", nombre_lote or "")
+
+    def fecha_del_nombre_lote_word(nombre):
+        match = re.search(r"(\\d{4}-\\d{2}-\\d{2})", nombre or "")
         if not match:
             return None
         try:
@@ -723,14 +705,16 @@ def _exportar_word_vencimientos_empresa_individual(request):
             registro.id or 0,
         )
 
-    # --------------------------------------------------------
-    # CALCULAR LOS TOTALES POR AÑO
-    # Cada año tendrá su propia fila en la tabla.
-    # --------------------------------------------------------
-    seleccionados_por_anio = {
-        anio: {}
-        for anio in anios_totales
-    }
+    # Los años se obtienen de los registros reales de la empresa,
+    # no de los meses seleccionados para el gráfico ni de campos POST.
+    anios_totales = sorted({
+        registro.fecha_apertura.year
+        for registro in registros_totales
+        if registro.fecha_apertura
+    }, reverse=True)
+
+    # Contar procesos y renglones con el mismo criterio que la pantalla.
+    seleccionados_por_clave = {}
 
     for registro in registros_totales:
         if not registro.numero_proceso or not registro.numero_renglon:
@@ -739,7 +723,7 @@ def _exportar_word_vencimientos_empresa_individual(request):
         empresa_registro = (
             registro.empresa_oferente or registro.empresa_proveedor
         )
-        if not empresa_registro or empresa_registro.id != empresa_tabla.id:
+        if not empresa_registro or empresa_registro.cuit != empresa_tabla.cuit:
             continue
 
         anio_registro = (
@@ -747,79 +731,83 @@ def _exportar_word_vencimientos_empresa_individual(request):
             if registro.fecha_apertura
             else None
         )
-        if anio_registro not in seleccionados_por_anio:
+        if anio_registro not in anios_totales:
             continue
 
         clave = (
-            empresa_tabla.cuit,
+            empresa_registro.cuit,
             registro.numero_proceso,
             registro.numero_renglon,
             anio_registro,
         )
-        seleccionados = seleccionados_por_anio[anio_registro]
-        anterior = seleccionados.get(clave)
+        anterior = seleccionados_por_clave.get(clave)
 
         if (
             anterior is None
             or peso_registro_word(registro) > peso_registro_word(anterior)
         ):
-            seleccionados[clave] = registro
+            seleccionados_por_clave[clave] = registro
 
-    # Cantidad de procesos y de combinaciones proceso + renglón por año.
-    metricas_por_anio = {}
-
-    for anio in anios_totales:
-        registros_anio = seleccionados_por_anio[anio].values()
-
-        procesos_distintos = {
-            registro.numero_proceso
-            for registro in registros_anio
-        }
-        procesos_renglones = {
-            (registro.numero_proceso, registro.numero_renglon)
-            for registro in registros_anio
-        }
-
-        metricas_por_anio[anio] = {
-            "procesos": len(procesos_distintos),
-            "renglones": len(procesos_renglones),
+    metricas_por_anio = {
+        anio: {
+            "procesos_set": set(),
+            "renglones_set": set(),
+            "procesos": 0,
+            "renglones": 0,
             "licitado": Decimal("0"),
             "oc": Decimal("0"),
         }
+        for anio in anios_totales
+    }
 
-    # Total licitado: conservar el criterio actual de sumar las ofertas
-    # de la empresa, discriminadas por año de apertura.
+    for registro in seleccionados_por_clave.values():
+        if not registro.fecha_apertura:
+            continue
+        metrica = metricas_por_anio[registro.fecha_apertura.year]
+        metrica["procesos_set"].add(registro.numero_proceso)
+        metrica["renglones_set"].add(
+            (registro.numero_proceso, registro.numero_renglon)
+        )
+
+    for anio, metrica in metricas_por_anio.items():
+        metrica["procesos"] = len(metrica["procesos_set"])
+        metrica["renglones"] = len(metrica["renglones_set"])
+        del metrica["procesos_set"]
+        del metrica["renglones_set"]
+
+    # Total licitado: igual que totales_por_empresa, suma todas las ofertas
+    # vinculadas a la empresa oferente, sin deduplicar por lote.
     for registro in registros_totales:
         if (
-            registro.empresa_oferente_id == empresa_tabla.id
+            registro.empresa_oferente
+            and registro.empresa_oferente.cuit == empresa_tabla.cuit
             and registro.fecha_apertura
-            and registro.fecha_apertura.year in metricas_por_anio
             and registro.precio_total_oferta is not None
         ):
             metricas_por_anio[registro.fecha_apertura.year]["licitado"] += (
                 registro.precio_total_oferta
             )
 
-    # Total O/C: deduplicar por empresa + proceso + renglón + OC + año.
+    # Total O/C: misma clave de deduplicación que la pantalla.
+    # La clave NO incluye el año, para no sumar dos veces una misma OC.
     ocs_unicas_totales = {}
 
     for registro in registros_totales:
         if not (
-            registro.empresa_proveedor_id == empresa_tabla.id
+            registro.empresa_proveedor
+            and registro.empresa_proveedor.cuit == empresa_tabla.cuit
             and registro.numero_oc
             and registro.numero_proceso
             and registro.numero_renglon
             and registro.fecha_apertura
-            and registro.fecha_apertura.year in metricas_por_anio
         ):
             continue
 
         clave_oc = (
-            empresa_tabla.cuit,
+            registro.empresa_proveedor.cuit,
             registro.numero_proceso,
             registro.numero_renglon,
             registro.numero_oc,
-            registro.fecha_apertura.year,
         )
         anterior = ocs_unicas_totales.get(clave_oc)
 
@@ -830,18 +818,22 @@ def _exportar_word_vencimientos_empresa_individual(request):
             ocs_unicas_totales[clave_oc] = registro
 
     for registro in ocs_unicas_totales.values():
-        if registro.precio_total_compra is not None:
+        if (
+            registro.fecha_apertura
+            and registro.precio_total_compra is not None
+        ):
             metricas_por_anio[registro.fecha_apertura.year]["oc"] += (
                 registro.precio_total_compra
             )
 
     def formato_importe_word(valor):
-        return (
+        importe = (
             f"{valor:,.2f}"
             .replace(",", "X")
             .replace(".", ",")
             .replace("X", ".")
         )
+        return f"u$s {importe}"
 
     # --------------------------------------------------------
     # TABLA DE TOTALES COMO IMAGEN
